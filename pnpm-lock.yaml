@@ -217,13 +217,13 @@ importers:
     devDependencies:
       '@kazupon/vp-config':
         specifier: 'catalog:'
-        version: 1.1.1(eslint@9.39.5(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)(vite-plus@1.8.0(@types/node@26.6.4)(@vitest/coverage-v8@5.1.1)(esbuild@0.28.0)(jiti@2.7.0)(publint@0.3.21)(tsx@4.22.4)(typescript@7.0.2)(unrun@0.2.39(synckit@0.11.13))(yaml@2.9.0))
+        version: 1.1.1(eslint@9.39.5(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)(vite-plus@1.8.0(@types/node@26.6.4)(@vitest/coverage-v8@5.1.2)(esbuild@0.28.0)(jiti@2.7.0)(publint@0.3.21)(tsx@4.22.4)(typescript@7.0.2)(unrun@0.2.39(synckit@0.11.13))(yaml@2.9.0))
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.4
       '@vitest/coverage-v8':
-        specifier: 5.1.1
-        version: 5.1.1(vitest@5.1.2)
+        specifier: 5.1.2
+        version: 5.1.2(vitest@5.1.2)
       bumpp:
         specifier: ^12.0.0
         version: 12.1.1
@@ -250,13 +250,13 @@ importers:
         version: 7.0.2
       vite-plus:
         specifier: 'catalog:'
-        version: 1.8.0(@types/node@26.6.4)(@vitest/coverage-v8@5.1.1)(esbuild@0.28.0)(jiti@2.7.0)(publint@0.3.21)(tsx@4.22.4)(typescript@7.0.2)(unrun@0.2.39(synckit@0.11.13))(yaml@2.9.0)
+        version: 1.8.0(@types/node@26.6.4)(@vitest/coverage-v8@5.1.2)(esbuild@0.28.0)(jiti@2.7.0)(publint@0.3.21)(tsx@4.22.4)(typescript@7.0.2)(unrun@0.2.39(synckit@0.11.13))(yaml@2.9.0)
       vitepress-api-references:
         specifier: 'catalog:'
         version: 0.6.0(vite@8.3.0(@types/node@26.6.4)(esbuild@0.28.0)(jiti@2.7.0)(tsx@4.22.4)(yaml@2.9.0))(vitepress@2.0.0-alpha.20(@types/node@26.6.4)(esbuild@0.28.0)(jiti@2.7.0)(postcss@8.5.32)(tsx@4.22.4)(typescript@7.0.2)(yaml@2.9.0))
       vitest:
         specifier: 5.1.2
-        version: 5.1.2(@types/node@26.6.4)(@vitest/coverage-v8@5.1.1)(vite@8.3.0(@types/node@26.6.4)(esbuild@0.28.0)(jiti@2.7.0)(tsx@4.22.4)(yaml@2.9.0))
+        version: 5.1.2(@types/node@26.6.4)(@vitest/coverage-v8@5.1.2)(vite@8.3.0(@types/node@26.6.4)(esbuild@0.28.0)(jiti@2.7.0)(tsx@4.22.4)(yaml@2.9.0))
 
   packages/bone:
     devDependencies:
@@ -2556,21 +2556,21 @@ packages:
     peerDependencies:
       vitest: 5.1.1
 
-  '@vitest/coverage-v8@5.1.1':
-    resolution: {integrity: sha512-xL4NkbVx/UqqDHaXSOyvB8qsSoLQ+dVNGR9H2Bh/4ggQtmaPFNPUC9gZQwKZePLOQ6WDcgwXVnPulFW9eCHt0w==}
+  '@vitest/coverage-v8@5.1.2':
+    resolution: {integrity: sha512-VG0JLv0T4kr1fR6QAfe8PTou+Frc4t0u4j+oKgDH3djJpFawzBfGyX14/z56NXoCTNem3OEphzCJhc4DkE62xQ==}
     peerDependencies:
-      '@vitest/browser': 5.1.1
-      vitest: 5.1.1
+      '@vitest/browser': 5.1.2
+      vitest: 5.1.2
     peerDependenciesMeta:
       '@vitest/browser':
         optional: true
 
-  '@vitest/istanbul-lib-coverage@2.1.0':
-    resolution: {integrity: sha512-WOjuS+xcjSIy7ruYBQ+9BUcV7XZQ0FyVcbWbWxW9TRx/kLGx5SQaeFRIFDJxjNplb6YsT7SpKo2zuXXUo91OIQ==}
+  '@vitest/istanbul-lib-coverage@2.1.1':
+    resolution: {integrity: sha512-pF9nMHHuyQzyEXdkWX3d4wElEKjymfL5TEoofegJn/jK2WjmTLOcJKfJ7/YwYGYdbZf8Ebrt4VDUoBPiTuO9zg==}
     engines: {node: '>=22'}
 
-  '@vitest/istanbul-lib-report@2.1.0':
-    resolution: {integrity: sha512-+ZFta25nWtGCOBG9/IET8w1RO5Oawsd6H8Uf6AJ9EA/StFuKVtKAEJEJ6uRt84OH+T4YkI0ASmIHAhRA+0KVxw==}
+  '@vitest/istanbul-lib-report@2.1.1':
+    resolution: {integrity: sha512-Qba+8OpQQAbWrmq3u1olh6jqE/vyW4OYJe6TLrrTBpXhjJhbY7Os69wyVvMQmNA64KJhGd5nQ/c7l4io8tPCHQ==}
     engines: {node: '>=22'}
 
   '@vitest/mocker@5.1.1':
@@ -5050,13 +5050,13 @@ snapshots:
       '@eslint/core': 1.2.1
       eslint: 9.39.5(jiti@2.7.0)(supports-color@7.2.0)
 
-  '@kazupon/vp-config@1.1.1(eslint@9.39.5(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)(vite-plus@1.8.0(@types/node@26.6.4)(@vitest/coverage-v8@5.1.1)(esbuild@0.28.0)(jiti@2.7.0)(publint@0.3.21)(tsx@4.22.4)(typescript@7.0.2)(unrun@0.2.39(synckit@0.11.13))(yaml@2.9.0))':
+  '@kazupon/vp-config@1.1.1(eslint@9.39.5(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)(vite-plus@1.8.0(@types/node@26.6.4)(@vitest/coverage-v8@5.1.2)(esbuild@0.28.0)(jiti@2.7.0)(publint@0.3.21)(tsx@4.22.4)(typescript@7.0.2)(unrun@0.2.39(synckit@0.11.13))(yaml@2.9.0))':
     dependencies:
       '@kazupon/eslint-plugin': 0.8.0(eslint@9.39.5(jiti@2.7.0)(supports-color@7.2.0))
       '@ox-jsdoc/eslint-plugin-jsdoc': 0.1.1(eslint@9.39.5(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)
       eslint-plugin-regexp: 3.1.0(eslint@9.39.5(jiti@2.7.0)(supports-color@7.2.0))
     optionalDependencies:
-      vite-plus: 1.8.0(@types/node@26.6.4)(@vitest/coverage-v8@5.1.1)(esbuild@0.28.0)(jiti@2.7.0)(publint@0.3.21)(tsx@4.22.4)(typescript@7.0.2)(unrun@0.2.39(synckit@0.11.13))(yaml@2.9.0)
+      vite-plus: 1.8.0(@types/node@26.6.4)(@vitest/coverage-v8@5.1.2)(esbuild@0.28.0)(jiti@2.7.0)(publint@0.3.21)(tsx@4.22.4)(typescript@7.0.2)(unrun@0.2.39(synckit@0.11.13))(yaml@2.9.0)
     transitivePeerDependencies:
       - eslint
       - supports-color
@@ -5938,7 +5938,7 @@ snapshots:
       '@testing-library/dom': 10.4.2
       '@testing-library/user-event': 14.6.9(@testing-library/dom@10.4.2)
       '@vitest/browser': 5.1.1(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.4)(esbuild@0.28.0)(jiti@2.7.0)(publint@0.3.21)(tsx@4.22.4)(typescript@7.0.2)(unrun@0.2.39(synckit@0.11.13))(yaml@2.9.0))(vitest@5.1.1)
-      vitest: 5.1.1(@types/node@26.6.4)(@vitest/browser-preview@5.1.1)(@vitest/coverage-v8@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.4)(esbuild@0.28.0)(jiti@2.7.0)(publint@0.3.21)(tsx@4.22.4)(typescript@7.0.2)(unrun@0.2.39(synckit@0.11.13))(yaml@2.9.0))
+      vitest: 5.1.1(@types/node@26.6.4)(@vitest/browser-preview@5.1.1)(@vitest/coverage-v8@5.1.2)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.4)(esbuild@0.28.0)(jiti@2.7.0)(publint@0.3.21)(tsx@4.22.4)(typescript@7.0.2)(unrun@0.2.39(synckit@0.11.13))(yaml@2.9.0))
     transitivePeerDependencies:
       - bufferutil
       - msw
@@ -5955,7 +5955,7 @@ snapshots:
       pngjs: 7.0.0
       sirv: 3.0.2
       tinyrainbow: 3.2.0
-      vitest: 5.1.1(@types/node@26.6.4)(@vitest/browser-preview@5.1.1)(@vitest/coverage-v8@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.4)(esbuild@0.28.0)(jiti@2.7.0)(publint@0.3.21)(tsx@4.22.4)(typescript@7.0.2)(unrun@0.2.39(synckit@0.11.13))(yaml@2.9.0))
+      vitest: 5.1.1(@types/node@26.6.4)(@vitest/browser-preview@5.1.1)(@vitest/coverage-v8@5.1.2)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.4)(esbuild@0.28.0)(jiti@2.7.0)(publint@0.3.21)(tsx@4.22.4)(typescript@7.0.2)(unrun@0.2.39(synckit@0.11.13))(yaml@2.9.0))
       ws: 8.22.2
     transitivePeerDependencies:
       - bufferutil
@@ -5963,23 +5963,23 @@ snapshots:
       - utf-8-validate
       - vite
 
-  '@vitest/coverage-v8@5.1.1(vitest@5.1.2)':
+  '@vitest/coverage-v8@5.1.2(vitest@5.1.2)':
     dependencies:
       '@bcoe/v8-coverage': 1.0.2
-      '@vitest/istanbul-lib-coverage': 2.1.0
-      '@vitest/istanbul-lib-report': 2.1.0
+      '@vitest/istanbul-lib-coverage': 2.1.1
+      '@vitest/istanbul-lib-report': 2.1.1
       ast-v8-to-istanbul: 1.0.8
       magicast: 0.5.5
       obug: 3.0.0
       std-env: 4.3.0
       tinyrainbow: 3.2.0
-      vitest: 5.1.2(@types/node@26.6.4)(@vitest/coverage-v8@5.1.1)(vite@8.3.0(@types/node@26.6.4)(esbuild@0.28.0)(jiti@2.7.0)(tsx@4.22.4)(yaml@2.9.0))
+      vitest: 5.1.2(@types/node@26.6.4)(@vitest/coverage-v8@5.1.2)(vite@8.3.0(@types/node@26.6.4)(esbuild@0.28.0)(jiti@2.7.0)(tsx@4.22.4)(yaml@2.9.0))
 
-  '@vitest/istanbul-lib-coverage@2.1.0': {}
+  '@vitest/istanbul-lib-coverage@2.1.1': {}
 
-  '@vitest/istanbul-lib-report@2.1.0':
+  '@vitest/istanbul-lib-report@2.1.1':
     dependencies:
-      '@vitest/istanbul-lib-coverage': 2.1.0
+      '@vitest/istanbul-lib-coverage': 2.1.1
 
   '@vitest/mocker@5.1.1(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.4)(esbuild@0.28.0)(jiti@2.7.0)(publint@0.3.21)(tsx@4.22.4)(typescript@7.0.2)(unrun@0.2.39(synckit@0.11.13))(yaml@2.9.0))':
     dependencies:
@@ -6022,7 +6022,7 @@ snapshots:
       pathe: 2.0.3
       sirv: 3.0.2
       tinyrainbow: 3.2.0
-      vitest: 5.1.1(@types/node@26.6.4)(@vitest/browser-preview@5.1.1)(@vitest/coverage-v8@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.4)(esbuild@0.28.0)(jiti@2.7.0)(publint@0.3.21)(tsx@4.22.4)(typescript@7.0.2)(unrun@0.2.39(synckit@0.11.13))(yaml@2.9.0))
+      vitest: 5.1.1(@types/node@26.6.4)(@vitest/browser-preview@5.1.1)(@vitest/coverage-v8@5.1.2)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.4)(esbuild@0.28.0)(jiti@2.7.0)(publint@0.3.21)(tsx@4.22.4)(typescript@7.0.2)(unrun@0.2.39(synckit@0.11.13))(yaml@2.9.0))
 
   '@vitest/utils@5.1.1':
     dependencies:
@@ -7409,7 +7409,7 @@ snapshots:
       '@oxc-resolver/binding-win32-arm64-msvc': 11.24.2
       '@oxc-resolver/binding-win32-x64-msvc': 11.24.2
 
-  oxfmt@0.79.0(vite-plus@1.8.0(@types/node@26.6.4)(@vitest/coverage-v8@5.1.1)(esbuild@0.28.0)(jiti@2.7.0)(publint@0.3.21)(tsx@4.22.4)(typescript@7.0.2)(unrun@0.2.39(synckit@0.11.13))(yaml@2.9.0)):
+  oxfmt@0.79.0(vite-plus@1.8.0(@types/node@26.6.4)(@vitest/coverage-v8@5.1.2)(esbuild@0.28.0)(jiti@2.7.0)(publint@0.3.21)(tsx@4.22.4)(typescript@7.0.2)(unrun@0.2.39(synckit@0.11.13))(yaml@2.9.0)):
     dependencies:
       tinypool: 2.2.0
     optionalDependencies:
@@ -7432,9 +7432,9 @@ snapshots:
       '@oxfmt/binding-win32-arm64-msvc': 0.79.0
       '@oxfmt/binding-win32-ia32-msvc': 0.79.0
       '@oxfmt/binding-win32-x64-msvc': 0.79.0
-      vite-plus: 1.8.0(@types/node@26.6.4)(@vitest/coverage-v8@5.1.1)(esbuild@0.28.0)(jiti@2.7.0)(publint@0.3.21)(tsx@4.22.4)(typescript@7.0.2)(unrun@0.2.39(synckit@0.11.13))(yaml@2.9.0)
+      vite-plus: 1.8.0(@types/node@26.6.4)(@vitest/coverage-v8@5.1.2)(esbuild@0.28.0)(jiti@2.7.0)(publint@0.3.21)(tsx@4.22.4)(typescript@7.0.2)(unrun@0.2.39(synckit@0.11.13))(yaml@2.9.0)
 
-  oxlint@1.94.0(vite-plus@1.8.0(@types/node@26.6.4)(@vitest/coverage-v8@5.1.1)(esbuild@0.28.0)(jiti@2.7.0)(publint@0.3.21)(tsx@4.22.4)(typescript@7.0.2)(unrun@0.2.39(synckit@0.11.13))(yaml@2.9.0)):
+  oxlint@1.94.0(vite-plus@1.8.0(@types/node@26.6.4)(@vitest/coverage-v8@5.1.2)(esbuild@0.28.0)(jiti@2.7.0)(publint@0.3.21)(tsx@4.22.4)(typescript@7.0.2)(unrun@0.2.39(synckit@0.11.13))(yaml@2.9.0)):
     optionalDependencies:
       '@oxlint/binding-android-arm-eabi': 1.94.0
       '@oxlint/binding-android-arm64': 1.94.0
@@ -7455,7 +7455,7 @@ snapshots:
       '@oxlint/binding-win32-arm64-msvc': 1.94.0
       '@oxlint/binding-win32-ia32-msvc': 1.94.0
       '@oxlint/binding-win32-x64-msvc': 1.94.0
-      vite-plus: 1.8.0(@types/node@26.6.4)(@vitest/coverage-v8@5.1.1)(esbuild@0.28.0)(jiti@2.7.0)(publint@0.3.21)(tsx@4.22.4)(typescript@7.0.2)(unrun@0.2.39(synckit@0.11.13))(yaml@2.9.0)
+      vite-plus: 1.8.0(@types/node@26.6.4)(@vitest/coverage-v8@5.1.2)(esbuild@0.28.0)(jiti@2.7.0)(publint@0.3.21)(tsx@4.22.4)(typescript@7.0.2)(unrun@0.2.39(synckit@0.11.13))(yaml@2.9.0)
 
   p-limit@3.1.0:
     dependencies:
@@ -8031,7 +8031,7 @@ snapshots:
       '@types/unist': 3.0.3
       vfile-message: 4.0.3
 
-  vite-plus@1.8.0(@types/node@26.6.4)(@vitest/coverage-v8@5.1.1)(esbuild@0.28.0)(jiti@2.7.0)(publint@0.3.21)(tsx@4.22.4)(typescript@7.0.2)(unrun@0.2.39(synckit@0.11.13))(yaml@2.9.0):
+  vite-plus@1.8.0(@types/node@26.6.4)(@vitest/coverage-v8@5.1.2)(esbuild@0.28.0)(jiti@2.7.0)(publint@0.3.21)(tsx@4.22.4)(typescript@7.0.2)(unrun@0.2.39(synckit@0.11.13))(yaml@2.9.0):
     dependencies:
       '@oxc-project/runtime': 0.159.0
       '@oxc-project/types': 0.159.0
@@ -8043,11 +8043,11 @@ snapshots:
       '@vitest/snapshot': 5.1.1
       '@vitest/spy': 5.1.1
       '@vitest/utils': 5.1.1
-      oxfmt: 0.79.0(vite-plus@1.8.0(@types/node@26.6.4)(@vitest/coverage-v8@5.1.1)(esbuild@0.28.0)(jiti@2.7.0)(publint@0.3.21)(tsx@4.22.4)(typescript@7.0.2)(unrun@0.2.39(synckit@0.11.13))(yaml@2.9.0))
-      oxlint: 1.94.0(vite-plus@1.8.0(@types/node@26.6.4)(@vitest/coverage-v8@5.1.1)(esbuild@0.28.0)(jiti@2.7.0)(publint@0.3.21)(tsx@4.22.4)(typescript@7.0.2)(unrun@0.2.39(synckit@0.11.13))(yaml@2.9.0))
+      oxfmt: 0.79.0(vite-plus@1.8.0(@types/node@26.6.4)(@vitest/coverage-v8@5.1.2)(esbuild@0.28.0)(jiti@2.7.0)(publint@0.3.21)(tsx@4.22.4)(typescript@7.0.2)(unrun@0.2.39(synckit@0.11.13))(yaml@2.9.0))
+      oxlint: 1.94.0(vite-plus@1.8.0(@types/node@26.6.4)(@vitest/coverage-v8@5.1.2)(esbuild@0.28.0)(jiti@2.7.0)(publint@0.3.21)(tsx@4.22.4)(typescript@7.0.2)(unrun@0.2.39(synckit@0.11.13))(yaml@2.9.0))
       tsrs: 7.1.0-beta.tsrs4
       vite: '@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.4)(esbuild@0.28.0)(jiti@2.7.0)(publint@0.3.21)(tsx@4.22.4)(typescript@7.0.2)(unrun@0.2.39(synckit@0.11.13))(yaml@2.9.0)'
-      vitest: 5.1.1(@types/node@26.6.4)(@vitest/browser-preview@5.1.1)(@vitest/coverage-v8@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.4)(esbuild@0.28.0)(jiti@2.7.0)(publint@0.3.21)(tsx@4.22.4)(typescript@7.0.2)(unrun@0.2.39(synckit@0.11.13))(yaml@2.9.0))
+      vitest: 5.1.1(@types/node@26.6.4)(@vitest/browser-preview@5.1.1)(@vitest/coverage-v8@5.1.2)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.4)(esbuild@0.28.0)(jiti@2.7.0)(publint@0.3.21)(tsx@4.22.4)(typescript@7.0.2)(unrun@0.2.39(synckit@0.11.13))(yaml@2.9.0))
     optionalDependencies:
       '@voidzero-dev/vite-plus-darwin-arm64': 1.8.0
       '@voidzero-dev/vite-plus-darwin-x64': 1.8.0
@@ -8248,7 +8248,7 @@ snapshots:
       - universal-cookie
       - yaml
 
-  vitest@5.1.1(@types/node@26.6.4)(@vitest/browser-preview@5.1.1)(@vitest/coverage-v8@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.4)(esbuild@0.28.0)(jiti@2.7.0)(publint@0.3.21)(tsx@4.22.4)(typescript@7.0.2)(unrun@0.2.39(synckit@0.11.13))(yaml@2.9.0)):
+  vitest@5.1.1(@types/node@26.6.4)(@vitest/browser-preview@5.1.1)(@vitest/coverage-v8@5.1.2)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.4)(esbuild@0.28.0)(jiti@2.7.0)(publint@0.3.21)(tsx@4.22.4)(typescript@7.0.2)(unrun@0.2.39(synckit@0.11.13))(yaml@2.9.0)):
     dependencies:
       '@types/chai': 5.2.3
       '@vitest/mocker': 5.1.1(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.4)(esbuild@0.28.0)(jiti@2.7.0)(publint@0.3.21)(tsx@4.22.4)(typescript@7.0.2)(unrun@0.2.39(synckit@0.11.13))(yaml@2.9.0))
@@ -8267,11 +8267,11 @@ snapshots:
     optionalDependencies:
       '@types/node': 26.6.4
       '@vitest/browser-preview': 5.1.1(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.4)(esbuild@0.28.0)(jiti@2.7.0)(publint@0.3.21)(tsx@4.22.4)(typescript@7.0.2)(unrun@0.2.39(synckit@0.11.13))(yaml@2.9.0))(vitest@5.1.1)
-      '@vitest/coverage-v8': 5.1.1(vitest@5.1.2)
+      '@vitest/coverage-v8': 5.1.2(vitest@5.1.2)
     transitivePeerDependencies:
       - msw
 
-  vitest@5.1.2(@types/node@26.6.4)(@vitest/coverage-v8@5.1.1)(vite@8.3.0(@types/node@26.6.4)(esbuild@0.28.0)(jiti@2.7.0)(tsx@4.22.4)(yaml@2.9.0)):
+  vitest@5.1.2(@types/node@26.6.4)(@vitest/coverage-v8@5.1.2)(vite@8.3.0(@types/node@26.6.4)(esbuild@0.28.0)(jiti@2.7.0)(tsx@4.22.4)(yaml@2.9.0)):
     dependencies:
       '@types/chai': 5.2.3
       '@vitest/mocker': 5.1.2(vite@8.3.0(@types/node@26.6.4)(esbuild@0.28.0)(jiti@2.7.0)(tsx@4.22.4)(yaml@2.9.0))
@@ -8289,7 +8289,7 @@ snapshots:
       why-is-node-running: 3.2.1
     optionalDependencies:
       '@types/node': 26.6.4
-      '@vitest/coverage-v8': 5.1.1(vitest@5.1.2)
+      '@vitest/coverage-v8': 5.1.2(vitest@5.1.2)
     transitivePeerDependencies:
       - msw
 
