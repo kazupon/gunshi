@@ -92,7 +92,7 @@ html {
   z-index: var(--vp-z-index-layout-top);
   padding: 8px;
   text-align: center;
-  background: #468c56;
+  background: var(--vp-c-brand-3);
   color: #fff;
   font-weight: bold;
   font-size: 18px;
