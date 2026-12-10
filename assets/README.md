@@ -24,6 +24,8 @@ A file whose name ends with `-dark` is for a dark background. The lockups are al
 
 The files of `legacy/` are the logo before v1.0. They are kept for reference, and nothing should use them.
 
+The pictures in `design/` are the boards that the logo of v1.0 was reviewed on, kept as a record of the design.
+
 ## Colors
 
 | Name         | Hex       | Where                                     |
