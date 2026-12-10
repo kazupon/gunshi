@@ -101,7 +101,9 @@ export default defineConfig(
 
       head: [
         ['meta', { name: 'theme-color', content: '#468c56' }],
-        ['link', { rel: 'icon', type: 'image/x-icon', href: '/favicon.png' }],
+        ['link', { rel: 'icon', href: '/favicon.ico', sizes: '48x48' }],
+        ['link', { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
+        ['link', { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' }],
         ['meta', { property: 'og:type', content: 'website' }],
         ['meta', { property: 'og:locale', content: 'en' }],
         [
@@ -119,7 +121,7 @@ export default defineConfig(
 
       themeConfig: {
         // https://vitepress.dev/reference/default-theme-config
-        logo: '/symbol.png',
+        logo: '/symbol.svg',
 
         nav: [
           { text: 'Home', link: '/' },
