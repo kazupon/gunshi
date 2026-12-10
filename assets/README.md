@@ -28,7 +28,7 @@ The files of `legacy/` are the logo before v1.0. They are kept for reference, an
 
 | Name         | Hex       | Where                                     |
 | ------------ | --------- | ----------------------------------------- |
-| Gunshi Green | `#1F9A55` | The gunbai, the dot of the i              |
+| Gunshi Green | `#1F9A55` | The gunbai                                |
 | Ink          | `#111A15` | The name on a light background, the tile  |
 | Paper        | `#FFFFFF` | The prompt, the name on a dark background |
 
@@ -47,7 +47,7 @@ The symbol is drawn on a 512 × 512 canvas with a module of 4, symmetric about x
 
 ## Name
 
-The name is set in lower case in [Figtree](https://fonts.google.com/specimen/Figtree) ExtraBold (SIL Open Font License 1.1) and converted to outlines, so the files need no font. The dot of the i is in Gunshi Green.
+The name is set in lower case in [Figtree](https://fonts.google.com/specimen/Figtree) ExtraBold (SIL Open Font License 1.1) and converted to outlines, so the files need no font.
 
 ## Usage
 
