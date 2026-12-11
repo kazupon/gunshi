@@ -40,12 +40,12 @@ Gunshi Green has a contrast of 3.6:1 against white and 5.2:1 against `#0D1117`, 
 
 The symbol is drawn on a 512 × 512 canvas with a module of 4, symmetric about x = 256. Every curve is an arc or a cubic Bézier, and nothing is stroked.
 
-| Part   | Measure                                                                    |
-| ------ | -------------------------------------------------------------------------- |
-| Board  | 352 wide, 260 high, widest 112 below its top edge, narrower at the foot    |
-| Shaft  | 40 wide. It shows 28 above the board, and the handle is 104 long           |
-| Slots  | 36 wide on each side of the shaft, 52 deep at the top and 32 at the bottom |
-| Prompt | A stroke of 40 with round ends, the same weight as the shaft               |
+| Part   | Measure                                                                                                                     |
+| ------ | --------------------------------------------------------------------------------------------------------------------------- |
+| Board  | 352 wide, 260 high, widest 112 below its top edge, narrower at the foot                                                     |
+| Shaft  | 40 wide. It shows 28 above the board, and the handle is 104 long                                                            |
+| Slots  | 36 wide on each side of the shaft, 52 deep at the top and 32 at the bottom                                                  |
+| Prompt | A stroke of 36 with round ends, as wide as the slots. It is 200 wide and 124 high, at the middle of the height of the board |
 
 ## Name
 
