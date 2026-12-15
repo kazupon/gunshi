@@ -454,8 +454,8 @@ importers:
         specifier: workspace:*
         version: link:../shared
       '@intlify/core-base':
-        specifier: 12.0.0-alpha.17
-        version: 12.0.0-alpha.17
+        specifier: 12.0.0-alpha.18
+        version: 12.0.0-alpha.18
       gunshi:
         specifier: workspace:*
         version: link:../gunshi
@@ -1168,20 +1168,20 @@ packages:
   '@iconify/utils@3.1.3':
     resolution: {integrity: sha512-LPKOXPn/zV+zis1oOfGWogaXVpqUybF3ZS6SCZIsz8vg0ivVp9+fVqyYB7xq0aiST/VhUQYGO1qo6uoYSiEJqw==}
 
-  '@intlify/core-base@12.0.0-alpha.17':
-    resolution: {integrity: sha512-lRofj4xCoK8yNN1YpGfxX5lXUVOF93CiB427tTYgOd7vtOX8OK+Wb2iBB9FhbxhC4dv8FK6MBwCoIsfyP9hG9Q==}
+  '@intlify/core-base@12.0.0-alpha.18':
+    resolution: {integrity: sha512-L/W0p3ecfrTGJ9kpu40Gckbkkmc8YumSpd/mgfyajDWCr2KO1ZKcaNBSxo6Q82JCm5CqXb/q7G1avcJ5fB93rQ==}
     engines: {node: '>= 22'}
 
-  '@intlify/devtools-types@12.0.0-alpha.17':
-    resolution: {integrity: sha512-Fv+rb+XpI2NG/6rucZFWKo5JCmugA3FrWPOm5r7SYyqKAHxGHs9i0XXysILX15Bt/Pr6M7o3n1CJffSB1tdeHQ==}
+  '@intlify/devtools-types@12.0.0-alpha.18':
+    resolution: {integrity: sha512-HffhbsSShh13OtTwCfk3b2OCAOSCUuoVRF8Cjkjyr1Cr57OX+LSBWSgDCYW6HdG8Bmaks37p5ddi4fEeQNxyOw==}
     engines: {node: '>= 22'}
 
-  '@intlify/message-compiler@12.0.0-alpha.17':
-    resolution: {integrity: sha512-Mpo8FETPpRVXlFBcM8UQafyKx8MhSNN4jXWrWeod6VzrckHrlp4XQdWvhqXO5ZY04RRxcSKe29w7Q+xe6gXaJQ==}
+  '@intlify/message-compiler@12.0.0-alpha.18':
+    resolution: {integrity: sha512-xDRnOkuk62BAnoncoOWk+6RsWeJEmqjQR706MA2ZtBFx91JCeHQeUgxCfgg+7Jecib2wtAfmipHixde4A53fRw==}
     engines: {node: '>= 22'}
 
-  '@intlify/shared@12.0.0-alpha.17':
-    resolution: {integrity: sha512-3PWoVzCIZFpxKnlE4ezWjlxwv0++Ryfcb7mVPKB/IqxUNom6mFmEku9gVtaDwChrlPi3tBBmiE0lR5oce5h14Q==}
+  '@intlify/shared@12.0.0-alpha.18':
+    resolution: {integrity: sha512-De3lb9pIYA1VEFOq83XI3ZX31i/vjkm/4cbf3yWhAC/lQrvwhaIO3HZwsme/FPYsbjFK+81JaSae0KI3fgcRTg==}
     engines: {node: '>= 22'}
 
   '@jridgewell/resolve-uri@3.1.2':
@@ -4778,23 +4778,23 @@ snapshots:
       '@iconify/types': 2.0.0
       import-meta-resolve: 4.2.0
 
-  '@intlify/core-base@12.0.0-alpha.17':
+  '@intlify/core-base@12.0.0-alpha.18':
     dependencies:
-      '@intlify/devtools-types': 12.0.0-alpha.17
-      '@intlify/message-compiler': 12.0.0-alpha.17
-      '@intlify/shared': 12.0.0-alpha.17
+      '@intlify/devtools-types': 12.0.0-alpha.18
+      '@intlify/message-compiler': 12.0.0-alpha.18
+      '@intlify/shared': 12.0.0-alpha.18
 
-  '@intlify/devtools-types@12.0.0-alpha.17':
+  '@intlify/devtools-types@12.0.0-alpha.18':
     dependencies:
-      '@intlify/core-base': 12.0.0-alpha.17
-      '@intlify/shared': 12.0.0-alpha.17
+      '@intlify/core-base': 12.0.0-alpha.18
+      '@intlify/shared': 12.0.0-alpha.18
 
-  '@intlify/message-compiler@12.0.0-alpha.17':
+  '@intlify/message-compiler@12.0.0-alpha.18':
     dependencies:
-      '@intlify/shared': 12.0.0-alpha.17
+      '@intlify/shared': 12.0.0-alpha.18
       source-map-js: 1.3.0
 
-  '@intlify/shared@12.0.0-alpha.17': {}
+  '@intlify/shared@12.0.0-alpha.18': {}
 
   '@jridgewell/resolve-uri@3.1.2': {}
 
