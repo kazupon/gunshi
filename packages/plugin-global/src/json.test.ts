@@ -225,7 +225,7 @@ describe('the result', () => {
     expect(output.stdout()).toEqual([JSON.stringify({ projects: [{ name: 'acme' }] }, null, 2)])
   })
 
-  test('is printed with usageSilent too, since it is not a text for people', async () => {
+  test('is printed with usageSilent too, since it is not a text for humans', async () => {
     const output = captureOutput()
     setTerminal(false)
     const { ctx } = await createRun({ cliOptions: { usageSilent: true } })
@@ -929,7 +929,7 @@ describe('--json given to a command that does not spread jsonArgs', () => {
     ])
   })
 
-  test('with strict, --json=false is an unknown option for people, as before', async () => {
+  test('with strict, --json=false is an unknown option for humans, as before', async () => {
     const output = captureOutput()
     const renderValidationErrors = vi.fn<() => Promise<string>>(() =>
       Promise.resolve('Unknown option: --json')

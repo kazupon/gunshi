@@ -6765,7 +6765,7 @@ describe('--help and --version with --json', () => {
     })
   })
 
-  test('--help lists the options in the order of the help for people, the global options last', async () => {
+  test('--help lists the options in the order of the help for humans, the global options last', async () => {
     const release = define({
       name: 'release',
       args: {

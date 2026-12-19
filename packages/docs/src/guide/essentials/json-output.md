@@ -1,12 +1,12 @@
 # JSON Output
 
-Scripts and coding agents run a CLI and read what it prints. With `--json`, a command of Gunshi prints its result as one JSON document to stdout, and a failure as one line of JSON to stderr, so a program can read them without parsing text for people.
+Scripts and coding agents run a CLI and read what it prints. With `--json`, a command of Gunshi prints its result as one JSON document to stdout, and a failure as one line of JSON to stderr, so a program can read them without parsing text for humans.
 
-`--json` is designed for AI agents first. An agent that runs your CLI reads the result as data, not as text for people. When the command fails, the error tells the agent whether it can fix the input (`status`), why the command failed (`reason`), which argument is wrong (`field`), and which command to run next (`next`), so the agent can correct the command by itself. See [Errors](#errors).
+`--json` is designed for AI agents first. An agent that runs your CLI reads the result as data, not as text for humans. When the command fails, the error tells the agent whether it can fix the input (`status`), why the command failed (`reason`), which argument is wrong (`field`), and which command to run next (`next`), so the agent can correct the command by itself. See [Errors](#errors).
 
 ## Supporting `--json`
 
-A command supports `--json` when it spreads `jsonArgs` into its arguments. It returns its result from `run`, as an object keyed by a noun, and prints the output for people with `ctx.log`:
+A command supports `--json` when it spreads `jsonArgs` into its arguments. It returns its result from `run`, as an object keyed by a noun, and prints the output for humans with `ctx.log`:
 
 ```js [cli.js]
 import { cli, define, jsonArgs } from 'gunshi'
@@ -26,7 +26,7 @@ const list = define({
   run: ctx => {
     const result = projects.slice(0, ctx.values.limit)
 
-    // The output for people, printed only without `--json`
+    // The output for humans, printed only without `--json`
     for (const project of result) {
       ctx.log(`${project.name}\t${project.url}`)
     }
@@ -39,7 +39,7 @@ const list = define({
 await cli(process.argv.slice(2), list, { name: 'projects' })
 ```
 
-Without `--json`, the command prints its lines for people:
+Without `--json`, the command prints its lines for humans:
 
 ```sh
 $ node cli.js
@@ -63,13 +63,13 @@ $ node cli.js --json | cat
 
 `--json` shows up in the help of the command, as `--json  Output the result as JSON`. To give it a short name, spread its schema: `json: { ...jsonArgs.json, short: 'j' }`.
 
-To know whether the command is asked for JSON, read `ctx.values.json`, for example to skip a prompt or a spinner. Do not read it to choose between the result and the lines for people: print the lines with `ctx.log`, which prints nothing with `--json`, and return the result in every branch.
+To know whether the command is asked for JSON, read `ctx.values.json`, for example to skip a prompt or a spinner. Do not read it to choose between the result and the lines for humans: print the lines with `ctx.log`, which prints nothing with `--json`, and return the result in every branch.
 
 ## The Result
 
 Gunshi prints the result as one JSON document to stdout: indented with two spaces on a terminal, and on one line when stdout is a pipe or a file.
 
-- `ctx.log` prints nothing with `--json`, in the command, in the hooks, and in the plugins, so stdout has the JSON only. `console.log` is not silenced: do not use it for the lines for people.
+- `ctx.log` prints nothing with `--json`, in the command, in the hooks, and in the plugins, so stdout has the JSON only. `console.log` is not silenced: do not use it for the lines for humans.
 - Gunshi waits until stdout has written the document before `cli()` returns, so a large document is not cut when the app calls `process.exit()` after `cli()`.
 - Gunshi does not touch the exit code on success. To tell something with it, such as that a check found problems, set `process.exitCode` and return the result.
 - The `cli()` promise resolves with `undefined`, and `onAfterCommand` receives `undefined`: the result is printed, not returned.
@@ -104,7 +104,7 @@ The last line of a type error tells what went wrong:
 | What you wrote                                                                                | The last line of the type error                                                                                                                                       | How to fix it                                                                        |
 | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | `run` returns nothing                                                                         | `Type 'void' is not assignable to type 'JsonResult'`, or `'Awaitable<JsonResult>'` when `run` is not `async`                                                          | Return the result                                                                    |
-| `run` returns the result in some branches only, such as after a check of `ctx.values.json`    | `Type 'undefined' is not assignable to type 'JsonResult'`, or `'Awaitable<JsonResult>'` when `run` is not `async`                                                     | Return the result in every branch, and print the lines for people with `ctx.log`     |
+| `run` returns the result in some branches only, such as after a check of `ctx.values.json`    | `Type 'undefined' is not assignable to type 'JsonResult'`, or `'Awaitable<JsonResult>'` when `run` is not `async`                                                     | Return the result in every branch, and print the lines for humans with `ctx.log`     |
 | `run` returns a value of an interface as it is (`return project`)                             | `Index signature for type 'string' is missing in type 'Project'`                                                                                                      | Key it by a noun: `return { project }`                                               |
 | `run` returns an array                                                                        | `Index signature for type 'string' is missing in type 'Project[]'`                                                                                                    | Key it by a noun: `return { projects }`, or print it with a `json` of your own       |
 | A command that does not spread `jsonArgs` returns an object                                   | `'{ project: Project; }' is not assignable to type 'string \| void'`, or `'Awaitable<string \| void>'` when `run` is not `async`                                      | Spread `jsonArgs` to print it with `--json`, or print it yourself and return nothing |
@@ -127,7 +127,7 @@ $ echo $?
 | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `status`  | `action_required` when the command stopped before it ran, and the input can be fixed. `error` when the command failed while it ran, or after: do not run it again without checking |
 | `reason`  | The reason of the failure, for programs to read, in snake_case                                                                                                                     |
-| `message` | The message for people, as Gunshi prints it without `--json`, translated by the [i18n plugin](../advanced/internationalization.md). Read `reason`, not `message`                   |
+| `message` | The message for humans, as Gunshi prints it without `--json`, translated by the [i18n plugin](../advanced/internationalization.md). Read `reason`, not `message`                   |
 | `next`    | The commands to run next: the help of the nearest command. Only for `action_required`, when `--help` shows the help of that command                                                |
 | `data`    | `issues`: the argument errors, each with `field`, `reason` and `message`. `causes`: the messages of the causes of the error, from the outermost                                    |
 
@@ -157,7 +157,7 @@ The `field` of an issue is written as on the command line: the long form of an o
 
 `next` starts with the name of the CLI, given to `cli()` as `name`. Without it, the command line starts with `<COMMAND>`, and `when` says to replace it with how the CLI was run. Give your CLI a `name`, so that `next` is a command line to run as it is.
 
-There is no `next` when `--help` does not show the help of that command: when the command declares a `help` argument of its own, which then takes `--help`, or when the CLI renders no usage, with `renderUsage: null`. `helpHint: false`, which leaves the command that shows the help out of the output for people, does not leave out `next`.
+There is no `next` when `--help` does not show the help of that command: when the command declares a `help` argument of its own, which then takes `--help`, or when the CLI renders no usage, with `renderUsage: null`. `helpHint: false`, which leaves the command that shows the help out of the output for humans, does not leave out `next`.
 
 ### Reasons
 
@@ -189,7 +189,7 @@ Any other error that the command throws is `command_failed`, even when it has a 
 
 With `--json`, `--help` and `--version` print JSON too, so that stdout has the JSON only. They are answered for any command, whether it spreads `jsonArgs` or not, a command with `passthrough` included, since Gunshi answers them, not the command.
 
-`--help --json` prints the help as one JSON document, made from the same arguments and translations as the help for people:
+`--help --json` prints the help as one JSON document, made from the same arguments and translations as the help for humans:
 
 ```sh
 $ node cli.js --help --json | jq '.help | {command, description, json}'
@@ -293,7 +293,7 @@ To tell an error of the JSON output, such as the `json_not_supported` in `onErro
 
 With `renderValidationErrors: null` or `usageSilent: true`, Gunshi prints no JSON for the argument errors and for `json_not_supported`, and the `cli()` promise rejects with the `AggregateError` that holds them, as without `--json`. A renderer of the validation errors is not called with `--json`: to report them yourself, set it to `null`.
 
-The errors of the command and of the result are printed as JSON with these options too, since they are not texts for people.
+The errors of the command and of the result are printed as JSON with these options too, since they are not texts for humans.
 
 ## Next Steps
 

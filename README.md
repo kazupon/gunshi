@@ -7,7 +7,7 @@
 [![CI][ci-src]][ci-href]
 [![InstallSize][install-size-src]][install-size-src]
 
-Gunshi is a JavaScript command-line library, your strategist for CLIs that people and AI agents use.
+Gunshi is a JavaScript command-line library, your strategist for CLIs that humans and AI agents use.
 
 <!-- eslint-disable markdown/no-missing-label-refs -->
 
