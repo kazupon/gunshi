@@ -286,7 +286,7 @@ export function getPassthrough(ctx: object): true | string | undefined {
  * options in effect after them, each in the order in which they are merged.
  *
  * NOTE(kazupon): the reader looks for the options of the command, and the global options, such as `--help`
- * and `--version`, are the same for every command. The help for people and the help as JSON both list the
+ * and `--version`, are the same for every command. The help for humans and the help as JSON both list the
  * options in this order, so that they agree. Only the options of the help are ordered this way: the
  * arguments are parsed as `resolveCommandArgs` merges them, the global options first, and the positional
  * arguments are listed in that order, the order in which they are bound. An argument of the command that

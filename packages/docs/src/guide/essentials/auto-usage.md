@@ -217,7 +217,7 @@ OPTIONS:
 
 Without `usageOptionValue: false`, the first two rows end with `(default: staging, choices: staging | production)` and `(default: ./deploy.json)`.
 
-This changes the help for people only. [`--help --json`](./json-output.md#help-and-version) still lists the default values and the choices, so `usageOptionValue` does not keep a default value secret.
+This changes the help for humans only. [`--help --json`](./json-output.md#help-and-version) still lists the default values and the choices, so `usageOptionValue` does not keep a default value secret.
 
 ## Sub-command Help Generation
 

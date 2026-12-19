@@ -30,7 +30,7 @@ const missingValueHintKey = 'err:arg:missing-value:hint' satisfies ArgErrorHintR
  * Localize the message of a validation error, as gunshi shows it to the user: with the i18n plugin when
  * it is installed, and otherwise the message of the error.
  *
- * NOTE(kazupon): the renderer plugin renders the validation errors for people, and the global options
+ * NOTE(kazupon): the renderer plugin renders the validation errors for humans, and the global options
  * plugin prints them as JSON with `--json`. Both take the messages from here, so that a message is the
  * same in both.
  *

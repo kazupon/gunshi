@@ -461,7 +461,7 @@ const decorator: CommandDecorator<{
        * NOTE(kazupon): with `--json`, any error of the command is printed as JSON, so that the caller
        * always gets JSON: the `code` of a `CommandError` is the reason, with the exit code of the error,
        * and any other error is `command_failed`, with exit code 1. It is printed with `usageSilent` too,
-       * since it is not a text for people.
+       * since it is not a text for humans.
        */
       printFailure(error, createRunFailure(error), isCommandError(error) ? error.exitCode : 1)
     } else if (isCommandError(error) && !ctx.env.usageSilent) {

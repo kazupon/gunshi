@@ -1,7 +1,7 @@
 {
   "name": "gunshi",
   "version": "1.0.0-rc.13",
-  "description": "JavaScript command-line library, your strategist for CLIs that people and AI agents use",
+  "description": "JavaScript command-line library, your strategist for CLIs that humans and AI agents use",
   "keywords": [
     "agent-skills",
     "agents-md",

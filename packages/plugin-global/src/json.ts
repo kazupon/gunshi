@@ -63,7 +63,7 @@ interface JsonIssue {
    */
   reason: string
   /**
-   * The message of the error, as gunshi shows it to people.
+   * The message of the error, as gunshi shows it to humans.
    */
   message: string
 }
@@ -82,7 +82,7 @@ export interface JsonFailure {
    */
   reason: string
   /**
-   * The message of the error, for people to read.
+   * The message of the error, for humans to read.
    */
   message: string
   /**
@@ -158,7 +158,7 @@ export async function createValidationFailure(
 }
 
 /**
- * Render the lines that follow the validation errors for people: the command that shows the help of the
+ * Render the lines that follow the validation errors for humans: the command that shows the help of the
  * command nearest to what the user wrote, with what it is for, which `next` of the JSON error has too.
  * They start with an empty line, which parts them from the errors.
  *
@@ -529,7 +529,7 @@ export interface JsonHelp {
      */
     passthrough: { description: string | null } | null
     /**
-     * The options, the global options included, in the order of the help for people: the options of
+     * The options, the global options included, in the order of the help for humans: the options of
      * the command first, and the global options in effect after them.
      */
     options: JsonHelpOption[]
@@ -572,7 +572,7 @@ export async function createHelpDocument(ctx: Context): Promise<JsonHelp> {
 
   const options: JsonHelpOption[] = []
   const positionals: JsonHelpArgument[] = []
-  // the options in the order of the help for people: the options of the command first, the global options
+  // the options in the order of the help for humans: the options of the command first, the global options
   // in effect after them. The positional arguments keep the order in which they are merged, which is the
   // order in which they are bound, a global one that a plugin adds included, as the help lists them
   const entries = Object.entries(ctx.args) as [string, ArgSchema][]
@@ -641,7 +641,7 @@ export async function createHelpDocument(ctx: Context): Promise<JsonHelp> {
       description: await describe(resolveKey('description', ctx.name), ctx.description),
       deprecated: (await renderDeprecatedCommands(ctx)).join('\n') || null,
       /**
-       * NOTE(kazupon): the help for people tells it by listing the command first among its sub-commands,
+       * NOTE(kazupon): the help for humans tells it by listing the command first among its sub-commands,
        * as `[app]`, only when it has `run` (#866), and the document lists the sub-commands only. It is
        * told by the mark of the core, which makes a command with sub-commands and no `run` print its usage
        * when it runs: the mark is set for the command that was loaded, a lazy one included.

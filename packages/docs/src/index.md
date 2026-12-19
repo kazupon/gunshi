@@ -4,7 +4,7 @@ layout: home
 
 hero:
   name: 'Gunshi'
-  text: 'Your strategist for CLIs that people and AI agents use'
+  text: 'Your strategist for CLIs that humans and AI agents use'
   tagline: 'You define the commands; Gunshi devises the help, the errors, and the JSON'
   image:
     src: /logo.svg

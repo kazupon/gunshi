@@ -9,7 +9,7 @@ import { JSON_ARG } from './constants.ts'
  * The argument that a command spreads into its `args` to support `--json`.
  *
  * A command that spreads it returns its result from `run`, as an object keyed by a noun, and prints
- * the output for people with `ctx.log`. With `--json`, the global options plugin silences `ctx.log`,
+ * the output for humans with `ctx.log`. With `--json`, the global options plugin silences `ctx.log`,
  * prints the result as one JSON document to stdout, and prints a failure as one line of JSON to
  * stderr. `--json` given to a command that does not spread it stops the command before it runs, with
  * `json_not_supported`. With `--help` or `--version`, `--json` is answered for any command: the help and

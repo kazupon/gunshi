@@ -1,7 +1,7 @@
 export const meta = {
   title: 'Gunshi',
   description:
-    'JavaScript command-line library, your strategist for CLIs that people and AI agents use',
+    'JavaScript command-line library, your strategist for CLIs that humans and AI agents use',
   tagline: 'You define the commands; Gunshi devises the help, the errors, and the JSON'
 }
 
@@ -28,10 +28,10 @@ export const essentials = {
     { text: 'Declarative Configuration', link: '/guide/essentials/declarative' },
     { text: 'Type Safe', link: '/guide/essentials/type-safe' },
     { text: 'Composable', link: '/guide/essentials/composable' },
+    { text: 'JSON Output', link: '/guide/essentials/json-output' },
     { text: 'Lazy & Async', link: '/guide/essentials/lazy-async' },
     { text: 'Auto Usage Generation', link: '/guide/essentials/auto-usage' },
     { text: 'Errors and Exit Codes', link: '/guide/essentials/errors' },
-    { text: 'JSON Output', link: '/guide/essentials/json-output' },
     { text: 'Plugin System', link: '/guide/essentials/plugin-system' }
   ]
 }
