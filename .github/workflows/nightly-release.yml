@@ -1,10 +1,11 @@
 name: nightly release
+# pkg.pr.new rejects a second publish of a commit ("Commit previews are immutable"), so each
+# commit is published once: a commit of main when it is pushed, and the head of a pull request,
+# also from a fork, by `pull_request`. A branch without a pull request is not published.
 on:
   push:
     branches:
-      - '**'
-    tags:
-      - '!**'
+      - main
   pull_request:
     branches:
       - main
