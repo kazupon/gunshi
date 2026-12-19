@@ -198,7 +198,7 @@ export async function registerForCompletion({
   ]
 
   // 2. the commands on the path that is already typed, following `RootCommand#matchCommand`:
-  // an option consumes the next argument unless it is known as a boolean option
+  // an option consumes the next argument unless its value is inlined or it is known as a boolean option
   const subConfig = config.subCommands || {}
   // the words as they are typed, which the commands are registered under, and the keys of the commands that they find
   const path: string[] = []
@@ -211,7 +211,7 @@ export async function registerForCompletion({
     if (arg.startsWith('-')) {
       i++
       if (
-        !isBooleanOption(t, registered, arg) &&
+        takesNextWord(t, registered, arg) &&
         i < previousArgs.length &&
         !previousArgs[i].startsWith('-')
       ) {
@@ -260,7 +260,7 @@ export async function registerForCompletion({
   const lastArg = previousArgs.at(-1)
   const completesFlags =
     toComplete.startsWith('-') ||
-    (!!lastArg?.startsWith('-') && !isBooleanOption(t, registered, lastArg))
+    (!!lastArg?.startsWith('-') && takesNextWord(t, registered, lastArg))
   if (walked && !completesFlags && level) {
     for (const [name, cmd] of level) {
       if (isSkipped(name, cmd, path.length === 0) || !name.startsWith(toComplete)) {
@@ -672,6 +672,20 @@ function alignHiddenArity(
       }
     }
   }
+}
+
+/**
+ * Whether the word after an option is its value, as `RootCommand#stripOptions` and
+ * `RootCommand#shouldCompleteFlags` decide it: not when the value is inlined, as in `--config=x`,
+ * and not when the option is known to take no value.
+ *
+ * @param t - The completion root command, which holds the options of `hidden` arguments
+ * @param commands - The completion commands registered so far, the completion root first
+ * @param arg - An option as it was typed, such as `--config`, `-c` or `--config=x`
+ * @returns `true` if the option takes the word after it
+ */
+function takesNextWord(t: RootCommand, commands: TabCommand[], arg: string): boolean {
+  return !arg.includes('=') && !isBooleanOption(t, commands, arg)
 }
 
 /**
