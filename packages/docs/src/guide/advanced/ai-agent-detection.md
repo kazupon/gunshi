@@ -6,7 +6,7 @@ The `gunshi/agent` entry point and its profile shape are stable. Detection itsel
 
 ## Why a separate utility?
 
-An AI coding agent usually cannot answer a prompt, and gains nothing from a spinner, while people expect both. `getAgentProfile()` lets your CLI choose not to ask and not to animate by default when an agent runs it, without spreading environment variable checks across your code. It does not choose the format of the output: print JSON only when the caller asks for it with `--json`.
+An AI coding agent usually cannot answer a prompt, and gains nothing from a spinner, while humans expect both. `getAgentProfile()` lets your CLI choose not to ask and not to animate by default when an agent runs it, without spreading environment variable checks across your code. It does not choose the format of the output: print JSON only when the caller asks for it with `--json`.
 
 `gunshi/agent` is intentionally small:
 
@@ -91,7 +91,7 @@ Detection chooses one default: whether your CLI may ask. When an agent runs it, 
 
 - Ask nothing. Take every value from the arguments and the options, and when one is missing, fail with an error that names it, instead of opening a prompt that the agent cannot see.
 - Drop prompts, spinners, and redraws. Keep the results, the completion, the warnings, and how to recover.
-- Keep the output for people. Print JSON only with `--json` (see [JSON Output](../essentials/json-output.md)), whoever runs the command.
+- Keep the output for humans. Print JSON only with `--json` (see [JSON Output](../essentials/json-output.md)), whoever runs the command.
 - Leave colors to the terminal. Drop them when the stream is not a TTY or `NO_COLOR` is set, not because an agent is detected.
 
 Gunshi does not apply these policies automatically. Commands and plugins decide which adaptations are appropriate for their CLI. Prefer explicit options such as `--non-interactive` when your CLI exposes them, and use agent detection only to choose whether the CLI may ask. The caller chooses the format with `--json`.
@@ -125,7 +125,7 @@ export default define({
 })
 ```
 
-With `--json`, the result is printed as one JSON document, and a failure as one line of JSON on stderr, whoever runs the command. Keep the shape of the result stable once consumers depend on it. Report the failures that the command expects with `CommandError`, so that agents, scripts, and people receive the same unambiguous exit code.
+With `--json`, the result is printed as one JSON document, and a failure as one line of JSON on stderr, whoever runs the command. Keep the shape of the result stable once consumers depend on it. Report the failures that the command expects with `CommandError`, so that agents, scripts, and humans receive the same unambiguous exit code.
 
 ## Using it across commands
 
@@ -155,7 +155,7 @@ export function isInteractive(values: { json?: boolean; 'non-interactive'?: bool
 }
 ```
 
-Spread `nonInteractiveArgs` next to `jsonArgs` in each command that may ask, and check `isInteractive(ctx.values)` before it asks. In the `deploy` command above, the check becomes `isInteractive(ctx.values) && !ctx.values.yes`. A command that does not spread `nonInteractiveArgs` is stopped before it runs, with `Unknown option: --non-interactive` (see [Strict Unknown Option Validation](../essentials/declarative.md#strict-unknown-option-validation)). With `strict: false`, it ignores `--non-interactive`, and may still ask. Show the prompts, the spinners, and the redraws on stderr, which the function checks: stdout is for the results, and may be redirected to a file. The function does not change the format of the output: the command prints JSON only with `--json`, and the output for people otherwise.
+Spread `nonInteractiveArgs` next to `jsonArgs` in each command that may ask, and check `isInteractive(ctx.values)` before it asks. In the `deploy` command above, the check becomes `isInteractive(ctx.values) && !ctx.values.yes`. A command that does not spread `nonInteractiveArgs` is stopped before it runs, with `Unknown option: --non-interactive` (see [Strict Unknown Option Validation](../essentials/declarative.md#strict-unknown-option-validation)). With `strict: false`, it ignores `--non-interactive`, and may still ask. Show the prompts, the spinners, and the redraws on stderr, which the function checks: stdout is for the results, and may be redirected to a file. The function does not change the format of the output: the command prints JSON only with `--json`, and the output for humans otherwise.
 
 ## Branching strategy
 
@@ -180,7 +180,7 @@ Agent-specific branches are appropriate only when you need to work around a know
 `getAgentProfile()` is a hint. Gunshi's core does not switch usage / validation error / prompt rendering on its own, even when an agent is detected. There are several reasons:
 
 1. **Spoofable**: Agent detection relies on environment variables and is not a security signal.
-2. **The caller chooses the format**: An agent that wants JSON passes `--json`, and the output for people stays readable when an agent runs the CLI. Switching the format on detection would surprise an agent that reads the output for people.
+2. **The caller chooses the format**: An agent that wants JSON passes `--json`, and the output for humans stays readable when an agent runs the CLI. Switching the format on detection would surprise an agent that reads the output for humans.
 3. **Backward compatibility**: Existing CLIs should not silently change their output when run under an agent.
 4. **Explicit opt-in**: Renderers, commands, and plugins can opt into agent-aware behavior where it actually matters.
 

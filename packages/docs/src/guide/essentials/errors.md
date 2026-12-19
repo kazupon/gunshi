@@ -20,7 +20,7 @@ Replace <COMMAND> with how you ran this CLI, to see the arguments of the command
 
 The command starts with the name of the CLI, given to `cli()` as `name`, such as `projects --help`, under the heading `See the arguments of the command:`. Without it, as in this example, the command starts with `<COMMAND>`, and the heading says to replace it. For an unknown command, the command shows the help of its parent, such as `projects remote --help` for `projects remote ad`. It is not printed for a command whose `--help` does not show the help: a command that declares a `help` argument of its own, or a CLI that renders no usage.
 
-The command follows the errors that your own `renderValidationErrors` renders, too. To leave it out, such as when your errors point to the help themselves, give `helpHint: false` to `cli()`. It leaves the command out of the output for people only: `next` of the errors of `--json` still points to the help (see [JSON Output](./json-output.md#errors)).
+The command follows the errors that your own `renderValidationErrors` renders, too. To leave it out, such as when your errors point to the help themselves, give `helpHint: false` to `cli()`. It leaves the command out of the output for humans only: `next` of the errors of `--json` still points to the help (see [JSON Output](./json-output.md#errors)).
 
 The `cli()` promise resolves. To report the argument errors in your own way, see [Reporting Errors Yourself](#reporting-errors-yourself).
 
@@ -133,7 +133,7 @@ The [i18n plugin](../advanced/internationalization.md) translates the `Caused by
 <!-- eslint-disable markdown/no-missing-label-refs -->
 
 > [!WARNING]
-> Gunshi prints the message of the cause as it is, for people and in the JSON error of `--json`. Do not pass an error whose message may contain a secret, such as a URL with a token, as the `cause`. Write a message that is safe to print in the `CommandError` instead.
+> Gunshi prints the message of the cause as it is, for humans and in the JSON error of `--json`. Do not pass an error whose message may contain a secret, such as a URL with a token, as the `cause`. Write a message that is safe to print in the `CommandError` instead.
 
 <!-- eslint-enable markdown/no-missing-label-refs -->
 

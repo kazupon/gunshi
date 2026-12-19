@@ -466,7 +466,7 @@ export interface CliOptions<G extends GunshiParamsConstraint = DefaultGunshiPara
    * `--json`.
    *
    * Set it to `false` to leave the command out, such as when your renderer of the validation errors
-   * points to the help in its own way. It changes the output for people only: `next` of the JSON error
+   * points to the help in its own way. It changes the output for humans only: `next` of the JSON error
    * stays. The command is left out for a command whose `--help` does not show the help, too: one that
    * declares a `help` argument of its own, or with `renderUsage: null`.
    *
@@ -652,7 +652,7 @@ export interface CommandContext<G extends GunshiParamsConstraint = DefaultGunshi
    */
   toKebab?: boolean
   /**
-   * Output a message for people.
+   * Output a message for humans.
    *
    * If {@linkcode CommandEnvironment.usageSilent} is true, the message is not output. Nor is it when a
    * command that spreads `jsonArgs` is asked for JSON with `--json`, so that stdout has the JSON only:
