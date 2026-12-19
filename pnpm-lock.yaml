@@ -381,8 +381,8 @@ importers:
   packages/plugin-completion:
     dependencies:
       '@bomb.sh/tab':
-        specifier: ^0.0.23
-        version: 0.0.23(cac@7.0.0)
+        specifier: ^0.0.24
+        version: 0.0.24(cac@7.0.0)
       '@gunshi/plugin':
         specifier: workspace:*
         version: link:../plugin
@@ -851,8 +851,8 @@ packages:
   '@blazediff/core@1.10.0':
     resolution: {integrity: sha512-AOQff0zgR7cGsZL+4E7hVkmujoPUpm0J9xzWGWZj5wCjd3gmxESXAPfKyuzs93VdpQNFhHlBhfOjrcZ+XTERtQ==}
 
-  '@bomb.sh/tab@0.0.23':
-    resolution: {integrity: sha512-EEVg7jd4zpc0RJLI/pMCvJ3PKCF1NGcgH8eXaJOKnnQU9EzwYmOnvaIZUErd5t3sVIEzIrA+QGwTCaeTVlG1zA==}
+  '@bomb.sh/tab@0.0.24':
+    resolution: {integrity: sha512-H8u9G+1PcrTHs8pkbx9oXKrTcuDFWP9rHqan4WZkCzB5tEod94gggDrJoJpWBaJY7Wc+W9tJtgGfSvLZpv9gHQ==}
     hasBin: true
     peerDependencies:
       cac: ^6.7.14 || ^7.0.0
@@ -4532,7 +4532,7 @@ snapshots:
 
   '@blazediff/core@1.10.0': {}
 
-  '@bomb.sh/tab@0.0.23(cac@7.0.0)':
+  '@bomb.sh/tab@0.0.24(cac@7.0.0)':
     optionalDependencies:
       cac: 7.0.0
 

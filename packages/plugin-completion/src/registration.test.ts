@@ -516,7 +516,11 @@ for (const tail of TAILS) {
     ['cloud', '--quiet', 'login', ...tail],
     ['cloud', '--region', 'x', 'login', ...tail],
     // a boolean option that only the loader of the command before it defines
-    ['cloud', '--quiet', ...tail]
+    ['cloud', '--quiet', ...tail],
+    // an option whose value is inlined, which does not take the word after it
+    ['remote', '--url=x', 'add', ...tail],
+    ['cloud', '--region=x', 'login', ...tail],
+    ['cloud', '--region=x', ...tail]
   )
 }
 // the values of the options that only a loader defines
@@ -590,6 +594,16 @@ describe('registerForCompletion', () => {
     expect(actual.split('\n')).toContain(expected)
   })
 
+  test.each([
+    [['--config=x', ''], 'dev\tStart dev server'],
+    [['--config=x', 'dev', '--'], '--port\tPort'],
+    [['remote', '--url=x', 'add', ''], 'origin\t'],
+    [['cloud', '--region=x', ''], 'login\tLog in']
+  ])('completes after an option whose value is inlined: %j', async (args, expected) => {
+    const [actual] = await complete(registerActivePath(args), args, false, output)
+    expect(actual.split('\n')).toContain(expected)
+  })
+
   test('a nested command named like the completion command is a user command', async () => {
     const args = ['remote', '']
     const [actual] = await complete(registerActivePath(args), args, false, output)
@@ -608,6 +622,44 @@ describe('registerForCompletion', () => {
     })
     expect(t.commands.has(COMPLETE_COMMAND_NAME)).toEqual(false)
     expect(t.commands.has('remote')).toEqual(true)
+  })
+
+  test('completes the positional arguments of the entry command one after the other', async () => {
+    const copy = defineCommand({
+      name: 'copy',
+      args: {
+        source: { type: 'positional', description: 'Source' },
+        target: { type: 'positional', description: 'Target' }
+      },
+      run: NOOP
+    })
+    const tree = new Map<string, Command | LazyCommand>([['copy', { ...copy, entry: true }]])
+    const copyConfig: NonNullable<CompletionOptions['config']> = {
+      entry: {
+        args: {
+          source: { handler: () => [{ value: 'from.txt' }] },
+          target: { handler: () => [{ value: 'to.txt' }] }
+        }
+      }
+    }
+    const completeCopy = async (args: string[]): Promise<string> => {
+      const register = async (t: RootCommand): Promise<void> => {
+        await registerForCompletion({
+          t,
+          args,
+          subCommands: tree,
+          fallbackEntry: { name: COMPLETE_COMMAND_NAME },
+          config: copyConfig,
+          i18nPluginId
+        })
+      }
+      const [actual] = await complete(register, args, false, output)
+      return actual
+    }
+
+    expect(await completeCopy([''])).toEqual('from.txt\t\n:4')
+    expect(await completeCopy(['from.txt', ''])).toEqual('to.txt\t\n:4')
+    expect(await completeCopy(['from.txt', 'to.txt', ''])).toEqual(':4')
   })
 
   describe.each([
