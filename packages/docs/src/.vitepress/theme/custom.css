@@ -1,7 +1,14 @@
+/*
+ * The brand colors come from the green of the logo, #1f9a55 (see assets/README.md).
+ * That green is too light for text on white, so the text and the button use darker shades
+ * on a light background, and the text uses a lighter one on a dark background.
+ */
 :root {
-  --vp-c-brand-1: #5da870;
-  --vp-c-brand-2: #468c56;
-  --vp-c-brand-3: #376e45;
+  --vp-c-brand-1: #167a43;
+  --vp-c-brand-2: #1f9a55;
+  --vp-c-brand-3: #187f46;
+  --vp-c-brand-soft: rgba(31, 154, 85, 0.14);
+  --vp-home-hero-name-color: #1f9a55;
   --vp-code-color: #333;
   /*
   --vp-home-hero-name-color: transparent;
@@ -10,17 +17,21 @@
 }
 
 .vp-theme-gradations {
-  --a1: #cfe4d3;
-  --a2: #a9d0b2;
-  --a3: #83bc91;
-  --a4: #5da870;
-  --a5: #468c56;
-  --a6: #376e45;
-  --a7: #295135;
-  --a8: #1b3524;
+  --a1: #ddf0e6;
+  --a2: #bce1cc;
+  --a3: #8fcdaa;
+  --a4: #57b380;
+  --a5: #1f9a55;
+  --a6: #187f46;
+  --a7: #135f35;
+  --a8: #0c3e22;
 }
 
 .dark {
+  --vp-c-brand-1: #3fc27a;
+  --vp-c-brand-2: #1f9a55;
+  --vp-c-brand-3: #187f46;
+  --vp-c-brand-soft: rgba(31, 154, 85, 0.16);
   --vp-code-color: #fff;
 }
 
