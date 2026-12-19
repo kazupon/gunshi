@@ -1,7 +1,7 @@
 export const meta = {
   title: 'Gunshi',
   description:
-    'JavaScript command-line library, your strategist for CLIs that people and AI agents use',
+    'JavaScript command-line library, your strategist for CLIs that humans and AI agents use',
   tagline: 'You define the commands; Gunshi devises the help, the errors, and the JSON'
 }
 

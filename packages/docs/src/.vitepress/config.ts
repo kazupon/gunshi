@@ -109,7 +109,7 @@ export default defineConfig(
           'meta',
           {
             property: 'og:title',
-            content: 'Gunshi | Your strategist for CLIs that people and AI agents use'
+            content: 'Gunshi | Your strategist for CLIs that humans and AI agents use'
           }
         ],
         ['meta', { property: 'og:image', content: 'https://gunshi.dev/og-image.png' }],
