@@ -198,6 +198,10 @@ export function createPluginContext<G extends GunshiParamsConstraint = DefaultGu
       if (!name) {
         throw new Error('Command name must be a non-empty string')
       }
+      // a command that is not there, such as `isDev && debug`, is not added, as in `subCommands` (#1045)
+      if (!command) {
+        return
+      }
       if (subCommands.has(name)) {
         throw new Error(`Command '${name}' is already registered`)
       }
