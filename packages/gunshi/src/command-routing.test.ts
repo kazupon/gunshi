@@ -59,6 +59,33 @@ describe('command routing with option values', () => {
     )
   })
 
+  test.each(['record', 'map'])('ignores absent commands in a sub-command %s', async kind => {
+    const run = vi.fn<() => void>()
+    const entry = define({ name: 'app', run: vi.fn<() => void>() })
+    const build = define({ name: 'build', aliases: ['b'], args: { out: { type: 'string' } }, run })
+    // JavaScript callers can leave optional entries nullish.
+    const commands = { build, debug: undefined, inspect: null } as unknown as Record<
+      string,
+      typeof build
+    >
+    const subCommands = kind === 'map' ? new Map(Object.entries(commands)) : commands
+    const cliOptions = { ...options(), subCommands }
+
+    for (const name of ['build', 'b']) {
+      await cli([name, '--out', 'dist'], entry, cliOptions)
+    }
+    expect(run).toHaveBeenCalledTimes(2)
+    expect(run).toHaveBeenLastCalledWith(
+      expect.objectContaining({ commandPath: ['build'], values: { out: 'dist' } })
+    )
+    await expect(cli(['nope'], entry, cliOptions)).rejects.toMatchObject({
+      errors: [expect.objectContaining({ code: CommandNotFoundErrorKeys.notFound })]
+    })
+    expect(subCommands instanceof Map ? [...subCommands.keys()] : Object.keys(subCommands)).toEqual(
+      ['build', 'debug', 'inspect']
+    )
+  })
+
   test('does not execute a command whose name is an option value', async () => {
     const deploy = vi.fn()
     const clean = vi.fn()

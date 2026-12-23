@@ -227,6 +227,7 @@ export function log(...args: unknown[]): void {
 /**
  * Get the sub-commands of a command as a normalized Map.
  *
+ * Nullish entries in records and maps are ignored.
  * An array of sub-commands is keyed by the names of the commands (`commandName` for a lazy command).
  * A lazy command gives the sub-commands of its definition. To read the ones that only its loader returns,
  * resolve it first with {@link resolveLazyCommand} and `needRunResolving`.
@@ -249,9 +250,16 @@ export function getCommandSubCommands<G extends GunshiParamsConstraint = Default
   }
 
   if (subCommands instanceof Map) {
-    return subCommands.size > 0
-      ? (subCommands as Map<string, Command<G> | LazyCommand<G>>)
-      : undefined
+    const commands = subCommands as Map<string, Command<G> | LazyCommand<G>>
+    let filtered: typeof commands | undefined
+    for (const [name, command] of commands) {
+      if (command == null) {
+        // Keep the original map when nothing needs to be removed.
+        ;(filtered ??= new Map(commands)).delete(name)
+      }
+    }
+    const map = filtered ?? commands
+    return map.size > 0 ? map : undefined
   }
 
   // an array of commands is keyed by the names of the commands
@@ -276,15 +284,13 @@ export function getCommandSubCommands<G extends GunshiParamsConstraint = Default
   }
 
   if (typeof subCommands === 'object') {
-    const entries = Object.entries(subCommands)
-    if (entries.length === 0) {
-      return undefined
-    }
     const map = new Map<string, Command<G> | LazyCommand<G>>()
-    for (const [name, cmd] of entries) {
-      map.set(name, cmd as Command<G> | LazyCommand<G>)
+    for (const [name, cmd] of Object.entries(subCommands)) {
+      if (cmd != null) {
+        map.set(name, cmd as Command<G> | LazyCommand<G>)
+      }
     }
-    return map
+    return map.size > 0 ? map : undefined
   }
 
   return undefined
