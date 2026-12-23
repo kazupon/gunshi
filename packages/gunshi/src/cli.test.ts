@@ -6112,6 +6112,24 @@ describe('an array of sub-commands', () => {
     expect(run).not.toHaveBeenCalled()
   })
 
+  test.each([
+    { title: 'undefined', value: undefined },
+    { title: 'null', value: null },
+    { title: 'false', value: false },
+    { title: '0', value: 0 },
+    { title: 'an empty string', value: '' }
+  ])('rejects $title in the place of a command', async ({ value }) => {
+    const { addCommand } = commands()
+
+    await expect(
+      cli(['add'], define({ name: 'todo', run: vi.fn<() => void>() }), {
+        subCommands: [addCommand, value] as unknown as Command[]
+      })
+    ).rejects.toThrow(
+      new TypeError(`Sub-command name must be a non-empty string in an array of 'subCommands'`)
+    )
+  })
+
   test('rejects two commands with the same name', async () => {
     const { addCommand } = commands()
 
@@ -6122,6 +6140,98 @@ describe('an array of sub-commands', () => {
     ).rejects.toThrow(
       new TypeError(`Sub-command 'add' is given twice in an array of 'subCommands'`)
     )
+  })
+})
+
+describe('a falsy value among the sub-commands (#1045)', () => {
+  // the types reject such a value in the table itself, but a JavaScript caller, an optional property and a group
+  // written in the table can give one
+  function subCommandsOf(form: string, value: unknown) {
+    const build = vi.fn<(...args: unknown[]) => void>()
+    const table: Record<string, unknown> = {
+      build: define({ name: 'build', args: { out: { type: 'string' } }, run: build }),
+      debug: value
+    }
+    const subCommands = (form === 'Map' ? new Map(Object.entries(table)) : table) as Record<
+      string,
+      Command
+    >
+    return { build, subCommands }
+  }
+
+  test.each(
+    [
+      { title: 'undefined', value: undefined },
+      { title: 'null', value: null },
+      { title: 'false', value: false },
+      { title: '0', value: 0 },
+      { title: 'an empty string', value: '' }
+    ].flatMap(item => [
+      { ...item, form: 'object' },
+      { ...item, form: 'Map' }
+    ])
+  )('$title in the $form is a sub-command that is not there', async ({ value, form }) => {
+    const utils = await import('./utils.ts')
+    const log = defineMockLog(utils)
+    const stderr = defineMockErrorLog()
+    const { build, subCommands } = subCommandsOf(form, value)
+    const main = vi.fn<() => void>()
+    const entry = define({ name: 'main', run: main })
+    const options = { name: 'tool', subCommands }
+
+    // the value of an option is looked up as a name too, since it may be a command
+    await cli(['build', '--out', 'dist'], entry, options)
+    expect(build).toHaveBeenCalledWith(expect.objectContaining({ values: { out: 'dist' } }))
+
+    await cli(['nope'], entry, options)
+    await cli(['debug'], entry, options)
+    expect(stderr()).toContain('Command not found: nope')
+    expect(stderr()).toContain('Command not found: debug')
+    expect(main).not.toHaveBeenCalled()
+
+    await cli(['--help'], entry, options)
+    expect(log()).toMatch(/^\s+build\b/m)
+    expect(log()).not.toMatch(/^\s+debug\b/m)
+  })
+
+  test.each([undefined, false])(
+    '%s in a group, and in the definition of a lazy one',
+    async value => {
+      const stderr = defineMockErrorLog()
+      const { build, subCommands } = subCommandsOf('object', value)
+      const group = define({ name: 'group', subCommands })
+      const later = lazy(() => vi.fn<() => void>(), { name: 'later', subCommands })
+      const options = { name: 'tool', subCommands: { group, later } }
+
+      for (const name of ['group', 'later']) {
+        await cli([name, 'build', '--out', 'dist'], define({ name: 'main' }), options)
+        expect(build).toHaveBeenLastCalledWith(
+          expect.objectContaining({ commandPath: [name, 'build'], values: { out: 'dist' } })
+        )
+      }
+      await cli(['group', 'debug'], define({ name: 'main' }), options)
+      expect(stderr()).toContain('Command not found: debug')
+    }
+  )
+
+  test('a table without any other value is a CLI without sub-commands', async () => {
+    const main = vi.fn<(...args: unknown[]) => void>()
+
+    await cli(['nope'], define({ name: 'main', run: main }), {
+      name: 'tool',
+      subCommands: { debug: undefined } as unknown as Record<string, Command>
+    })
+
+    expect(main).toHaveBeenCalledWith(expect.objectContaining({ positionals: ['nope'] }))
+  })
+
+  test('the Map of the caller is left as it is', async () => {
+    const { build, subCommands } = subCommandsOf('Map', undefined)
+
+    await cli(['build', '--out', 'dist'], define({ name: 'main' }), { name: 'tool', subCommands })
+
+    expect(build).toHaveBeenCalledOnce()
+    expect([...(subCommands as unknown as Map<string, unknown>).keys()]).toEqual(['build', 'debug'])
   })
 })
 

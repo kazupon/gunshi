@@ -228,6 +228,7 @@ export function log(...args: unknown[]): void {
  * Get the sub-commands of a command as a normalized Map.
  *
  * An array of sub-commands is keyed by the names of the commands (`commandName` for a lazy command).
+ * A falsy value of an object or a Map, such as `isDev && debug`, is left out, as a sub-command that is not there.
  * A lazy command gives the sub-commands of its definition. To read the ones that only its loader returns,
  * resolve it first with {@link resolveLazyCommand} and `needRunResolving`.
  *
@@ -246,12 +247,6 @@ export function getCommandSubCommands<G extends GunshiParamsConstraint = Default
 
   if (!subCommands) {
     return undefined
-  }
-
-  if (subCommands instanceof Map) {
-    return subCommands.size > 0
-      ? (subCommands as Map<string, Command<G> | LazyCommand<G>>)
-      : undefined
   }
 
   // an array of commands is keyed by the names of the commands
@@ -275,19 +270,24 @@ export function getCommandSubCommands<G extends GunshiParamsConstraint = Default
     return map
   }
 
-  if (typeof subCommands === 'object') {
-    const entries = Object.entries(subCommands)
-    if (entries.length === 0) {
-      return undefined
-    }
-    const map = new Map<string, Command<G> | LazyCommand<G>>()
-    for (const [name, cmd] of entries) {
-      map.set(name, cmd as Command<G> | LazyCommand<G>)
-    }
-    return map
+  if (typeof subCommands !== 'object') {
+    return undefined
   }
 
-  return undefined
+  /**
+   * NOTE(kazupon): a falsy value is a sub-command that is not there, such as `isDev ? debug : undefined` or
+   * `isDev && debug`. It is left out here, where every level is read, so that the routing, the help, the hints and
+   * shell completion never meet it (#1045).
+   */
+  const map = new Map<string, Command<G> | LazyCommand<G>>()
+  for (const [name, sub] of subCommands instanceof Map
+    ? subCommands
+    : Object.entries(subCommands)) {
+    if (sub) {
+      map.set(name, sub as Command<G> | LazyCommand<G>)
+    }
+  }
+  return map.size > 0 ? map : undefined
 }
 
 /**

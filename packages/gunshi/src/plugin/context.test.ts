@@ -296,6 +296,27 @@ describe('PluginContext#addCommand', () => {
 
     expect(() => ctx.addCommand('test', command)).toThrow(`Command 'test' is already registered`)
   })
+
+  test.each([
+    { title: 'undefined', value: undefined },
+    { title: 'null', value: null },
+    { title: 'false', value: false },
+    { title: '0', value: 0 },
+    { title: 'an empty string', value: '' }
+  ])('$title is not added (#1045)', ({ value }) => {
+    const ctx = createPluginContext(createDecorators())
+    const command = { name: 'debug', run: () => {} }
+
+    ctx.addCommand('debug', value as unknown as typeof command)
+
+    expect(ctx.subCommands.size).toBe(0)
+    expect(ctx.hasCommand('debug')).toBe(false)
+
+    // the name is still free for another plugin
+    ctx.addCommand('debug', command)
+
+    expect(ctx.subCommands.get('debug')).toEqual(command)
+  })
 })
 
 describe('PluginContext#hasCommand', () => {

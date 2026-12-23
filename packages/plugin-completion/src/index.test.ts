@@ -413,6 +413,19 @@ describe('the complete command', () => {
     expect(errors).toEqual([])
   })
 
+  test.each([undefined, false])(
+    'does not complete a sub-command whose value is %s',
+    async value => {
+      await cli(['complete', '--', ''], entry, {
+        subCommands: { add, debug: value } as unknown as Record<string, typeof add>,
+        plugins: [completion()]
+      })
+
+      expect(output).toEqual(['add\tAdd a task', ':4'])
+      expect(errors).toEqual([])
+    }
+  )
+
   test.each([
     { title: 'after the name of the command', argv: ['complete', '--verbose', 'zsh'] },
     { title: 'before the name of the command', argv: ['--verbose', 'complete', 'zsh'] }
