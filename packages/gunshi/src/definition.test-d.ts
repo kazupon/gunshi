@@ -206,6 +206,22 @@ describe('lazy', () => {
     expectTypeOf(lazyCommand.commandName).toEqualTypeOf<string>()
   })
 
+  test('accepts .then() loaders with a definition without args (Issue #1050)', () => {
+    const load = async () => ({
+      run: () => {},
+      default: define({ name: 'build', run: () => {} })
+    })
+    const definition = { name: 'build', description: 'Build the project' }
+
+    const runner = lazy(() => load().then(m => m.run), definition)
+    const command = lazy(() => load().then(m => m.default), definition)
+
+    expectTypeOf(runner.commandName).toEqualTypeOf<string>()
+    expectTypeOf(runner.description).toEqualTypeOf<string>()
+    expectTypeOf(command.commandName).toEqualTypeOf<string>()
+    expectTypeOf(command.description).toEqualTypeOf<string>()
+  })
+
   test('preserves inline definition metadata', () => {
     const lazyCommand = lazy(
       (): CommandRunner<{ args: typeof commandArgs; extensions: {} }> => {

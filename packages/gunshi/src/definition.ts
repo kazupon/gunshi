@@ -38,6 +38,7 @@
  */
 
 import type { UnknownArgKeys } from './arg-keys.ts'
+import type { NoInferParams } from './cli/entry-types.ts'
 import type {
   Args,
   Command,
@@ -330,6 +331,9 @@ export function lazy<
 /**
  * Define a {@link LazyCommand | lazy command} with explicit Gunshi parameters and optional definition.
  *
+ * `G` is not inferred from the loader, so a loader written with `.then()` does not infer
+ * `{ args: never }` when the definition has no `args` (#1050).
+ *
  * @typeParam G - A {@link GunshiParamsConstraint}
  * @typeParam D - A partial {@link Command} definition type
  *
@@ -342,7 +346,7 @@ export function lazy<
   G extends GunshiParamsConstraint = DefaultGunshiParams,
   D extends Partial<Command<G>> = Omit<Partial<Command<G>>, 'run'>
 >(
-  loader: CommandLoader<G>,
+  loader: CommandLoader<NoInferParams<G>>,
   definition?: D &
     WithoutJsonArgs<D> &
     UnknownKeys<D, LazyDefinitionShape<G>> &
