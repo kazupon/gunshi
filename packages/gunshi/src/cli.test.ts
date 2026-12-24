@@ -6420,6 +6420,116 @@ describe('the errors of loading a lazy command (#885)', () => {
   })
 })
 
+/**
+ * NOTE(kazupon): the command line is resolved before a lazy command is loaded, so the sub-commands that only the
+ * loaded command has are never found. Such a group has nothing to run, and fails instead of doing nothing.
+ */
+describe('a lazy group whose sub-commands are only in the loaded command (#1046)', () => {
+  const entry = define({ name: 'git', run: vi.fn<() => void>() })
+  const add = define({ name: 'add', run: vi.fn<() => void>() })
+  const group = { description: 'Manage the remotes', args: { ...jsonArgs }, subCommands: { add } }
+  const message = `The sub-commands of 'remote' are only in the command that its loader returns: give 'subCommands' to lazy()`
+
+  test.each(
+    [
+      { form: 'lazy()', remote: lazy(async () => group, { name: 'remote' }) },
+      { form: 'a loader', remote: async () => group }
+    ].flatMap(item =>
+      [['remote'], ['remote', 'add'], ['remote', 'nope']].map(argv => ({ ...item, argv }))
+    )
+  )('$form with $argv fails, and tells how to fix it', async ({ remote, argv }) => {
+    await expect(cli(argv, entry, { name: 'git', subCommands: { remote } })).rejects.toThrow(
+      new TypeError(message)
+    )
+
+    expect(add.run).not.toHaveBeenCalled()
+    expect(entry.run).not.toHaveBeenCalled()
+  })
+
+  test('fails with an array of sub-commands too, and in another group', async () => {
+    const remote = lazy(async () => ({ ...group, subCommands: [add] }), { name: 'remote' })
+    const top = define({ name: 'top', subCommands: { remote } })
+
+    await expect(
+      cli(['top', 'remote', 'add'], entry, { name: 'git', subCommands: { top } })
+    ).rejects.toThrow(new TypeError(message))
+  })
+
+  test('fails as a lazy entry command too', async () => {
+    const main = lazy(async () => ({ ...group, name: 'git' }))
+
+    await expect(cli(['add'], main, { name: 'git' })).rejects.toThrow(
+      new TypeError(message.replace('remote', 'git'))
+    )
+  })
+
+  test('a lazy entry command whose sub-commands are given to cli() is a group, as before', async () => {
+    const utils = await import('./utils.ts')
+    const log = defineMockLog(utils)
+    const main = lazy(async () => group, { name: 'git' })
+    const mainOptions = { name: 'git', subCommands: { add } }
+
+    await cli([], main, mainOptions)
+    expect(log()).toContain('USAGE:')
+
+    // no plugin of @gunshi/bone prints the usage, so the group itself runs, and does nothing
+    await expect(boneCli([], main, mainOptions)).resolves.toBeUndefined()
+  })
+
+  test('@gunshi/bone fails too', async () => {
+    await expect(
+      boneCli(['remote', 'add'], entry, { subCommands: { remote: async () => group } })
+    ).rejects.toThrow(new TypeError(message))
+  })
+
+  test('--help prints its usage', async () => {
+    const utils = await import('./utils.ts')
+    const log = defineMockLog(utils)
+
+    await cli(['remote', '--help'], entry, {
+      name: 'git',
+      subCommands: { remote: async () => group }
+    })
+
+    expect(log()).toContain('Manage the remotes')
+  })
+
+  test('with --json, fails with command_failed, and onErrorCommand sees the error', async () => {
+    const stderr = defineMockErrorLog()
+    const onErrorCommand = vi.fn<NonNullable<CliOptions['onErrorCommand']>>()
+
+    await cli(['remote', '--json'], entry, {
+      name: 'git',
+      subCommands: { remote: async () => group },
+      onErrorCommand
+    })
+
+    // it was invalid_result, whose message suspects a plugin that decorates the command
+    expect(JSON.parse(stderr())).toEqual({ status: 'error', reason: 'command_failed', message })
+    expect(onErrorCommand).toHaveBeenCalledWith(expect.anything(), new TypeError(message))
+  })
+
+  test('a loaded command whose table is empty is a command without run', async () => {
+    const remote = lazy(async () => ({ ...group, subCommands: {} }), { name: 'remote' })
+
+    await expect(cli(['remote'], entry, { name: 'git', subCommands: { remote } })).rejects.toThrow(
+      new TypeError(`'run' is required in command: remote`)
+    )
+  })
+
+  test('a loaded group with run still runs, with the word as an argument', async () => {
+    const run = vi.fn<(...args: unknown[]) => void>()
+    const remote = lazy(async () => ({ ...group, run }), { name: 'remote' })
+
+    await cli(['remote', 'add'], entry, { name: 'git', subCommands: { remote } })
+
+    expect(run).toHaveBeenCalledWith(
+      expect.objectContaining({ commandPath: ['remote'], positionals: ['remote', 'add'] })
+    )
+    expect(add.run).not.toHaveBeenCalled()
+  })
+})
+
 describe('a command without run that has sub-commands', () => {
   const add = define({ name: 'add', description: 'Add a record', run: () => {} })
   const list = define({ name: 'list', description: 'List the records', run: () => {} })

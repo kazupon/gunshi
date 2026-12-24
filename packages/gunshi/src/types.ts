@@ -353,7 +353,8 @@ export interface CliOptions<G extends GunshiParamsConstraint = DefaultGunshiPara
    *
    * An object or a Map keyed by the sub-command names, or an array of commands, which are keyed by their names.
    * A value of the object or the Map may also be a loader, a function that returns the command or its runner,
-   * which runs as a lazy command named after its key.
+   * which runs as a lazy command named after its key. To load a command that has sub-commands, use `lazy`, with
+   * the sub-commands in its definition: the ones that only the loaded command has are never found.
    * When this is not given, the {@linkcode Command.subCommands} of the entry command are the sub-commands.
    * Another command cannot have the name of the entry command, or of the command that it belongs to.
    */
@@ -872,7 +873,9 @@ export interface Command<G extends GunshiParamsConstraint = DefaultGunshiParams>
    *
    * Allows building command trees like `git remote add`.
    * Each key is the sub-command name, and the value is a command, a lazy command, or a loader, a function that
-   * returns the command or its runner, which runs as a lazy command named after its key.
+   * returns the command or its runner, which runs as a lazy command named after its key. To load a command that
+   * has sub-commands, use `lazy`, with the sub-commands in its definition: the ones that only the loaded command
+   * has are never found.
    * An array of commands is keyed by the names of the commands.
    *
    * On the entry command, these are the top-level sub-commands when {@linkcode CliOptions.subCommands} is not given.
