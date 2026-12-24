@@ -6463,6 +6463,19 @@ describe('a lazy group whose sub-commands are only in the loaded command (#1046)
     )
   })
 
+  test('a lazy entry command whose sub-commands are given to cli() is a group, as before', async () => {
+    const utils = await import('./utils.ts')
+    const log = defineMockLog(utils)
+    const main = lazy(async () => group, { name: 'git' })
+    const mainOptions = { name: 'git', subCommands: { add } }
+
+    await cli([], main, mainOptions)
+    expect(log()).toContain('USAGE:')
+
+    // no plugin of @gunshi/bone prints the usage, so the group itself runs, and does nothing
+    await expect(boneCli([], main, mainOptions)).resolves.toBeUndefined()
+  })
+
   test('@gunshi/bone fails too', async () => {
     await expect(
       boneCli(['remote', 'add'], entry, { subCommands: { remote: async () => group } })
