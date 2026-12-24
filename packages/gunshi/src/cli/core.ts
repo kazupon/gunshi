@@ -313,15 +313,17 @@ export async function cliCore<G extends GunshiParamsConstraint = DefaultGunshiPa
      * mistake in its definition, such as a `run` left out (#879). It throws a `TypeError` where the command
      * would run, after the decorators, so that `--help` still prints its usage. So does a lazy command whose
      * loader returns a command without `run` (#885). A command with sub-commands needs no runner, as before.
+     * The sub-commands are the ones that the command line was resolved with: a lazy command is resolved before it
+     * is loaded, so the ones that only the loaded command has are never found, and running nothing would hide it
+     * (#1046).
      */
-    const hasSubCommands =
-      targetDepth === 0
-        ? routingOptions.subCommands.size > 0
-        : (getCommandSubCommands<G>(resolvedCommand)?.size ?? 0) > 0
-    if (!hasSubCommands) {
+    if (!targetLevelSubCommands) {
       const commandName = resolvedCommand.name || targetCommandName || ANONYMOUS_COMMAND_NAME
+      const message = getCommandSubCommands<G>(resolvedCommand)
+        ? `The sub-commands of '${commandName}' are only in the command that its loader returns: give 'subCommands' to lazy()`
+        : `'run' is required in command: ${commandName}`
       fallbackRunner = () => {
-        throw new TypeError(`'run' is required in command: ${commandName}`)
+        throw new TypeError(message)
       }
     }
   }

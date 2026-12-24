@@ -213,7 +213,7 @@ await cli(process.argv.slice(2), entry, {
 <!-- eslint-disable markdown/no-missing-label-refs -->
 
 > [!IMPORTANT]
-> When using `lazy()` with nested sub-commands, include `args` in the lazy definition (the second argument) if you want argument parsing to work before the command is loaded. The `subCommands` of the definition, like the other properties it declares, is carried over to the lazy command, and is used when the loaded command does not define it.
+> When using `lazy()` with nested sub-commands, give the sub-commands in the lazy definition (the second argument). They are found before the command is loaded, so the ones that only the loaded command has are never found. If the definition has none, a group without `run` fails with a `TypeError` when it runs, and a group with `run` takes their names as arguments. Include `args` in the definition too if you want argument parsing to work before the command is loaded. The other properties of the definition are used when the loaded command does not define them.
 
 Options can be placed at the start or between path segments, for example
 `remote --config prod.json add origin`. Gunshi uses each candidate command's declared option metadata

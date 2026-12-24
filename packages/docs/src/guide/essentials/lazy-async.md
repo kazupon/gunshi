@@ -434,9 +434,9 @@ When the loader returns a Command object, Gunshi resolves the command from both 
 - **The loaded command takes precedence**: A property that the loaded command defines is used, even if the definition has it too
 - **The definition is the fallback**: A property that the loaded command does not define is taken from the definition, so a loader that returns only `{ run }` behaves the same as a loader that returns the runner function
 - **Properties are not merged**: If both of them define a property such as `args` or `rendering`, the whole value of the loaded command is used
-- **`run` comes from the loader**: The loader returns the runner, or a command with `run`, and the definition has none. A `run` in the definition is a type error in TypeScript, and is not used. A loaded command without `run` is a command without `run`: it fails with `'run' is required in command: <name>` when it runs, unless it has sub-commands
+- **`run` comes from the loader**: The loader returns the runner, or a command with `run`, and the definition has none. A `run` in the definition is a type error in TypeScript, and is not used. A loaded command without `run` is a command without `run`: it fails with a `TypeError` when it runs, such as `'run' is required in command: <name>`, unless sub-commands are given in the definition, or, for the entry command, in the `subCommands` option of `cli()`
 
-The command is found before it is loaded, so it is found by the `aliases` of the definition only, and the command list of the help leaves it out by the `deprecated` of the definition.
+The command is found before it is loaded, so it is found by the `aliases` of the definition only, and the command list of the help leaves it out by the `deprecated` of the definition. Its sub-commands are found the same way, so give them in the `subCommands` of the definition: the ones that only the loaded command has are never found.
 
 In the example above, `my-cli config --help` shows the description `Config command (debug: false)` and the `--verbose` option, which come from the loaded command. On the other hand, `my-cli --help` lists the command as `Dynamically configured command`, because the command list is rendered from the definition without calling the loader.
 
