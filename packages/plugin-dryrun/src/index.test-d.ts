@@ -42,6 +42,28 @@ test('wrap supports void functions without fallback options', () => {
   ).toEqualTypeOf<(file: string) => Awaitable<void>>()
 })
 
+// TypeScript reads some functions written in the call after the options: the ones with an untyped parameter and, up to
+// TypeScript 5.9, the `function` expressions
+test('run and wrap require no result for a function that TypeScript reads after the options', () => {
+  expectTypeOf(extension.run(async function build() {}, { message: 'build' })).toEqualTypeOf<
+    Awaitable<void>
+  >()
+  expectTypeOf(
+    extension.wrap(async function write(_file: string) {}, { message: 'write file' })
+  ).toEqualTypeOf<(file: string) => Awaitable<void>>()
+  extension.wrap(async _file => {}, { message: 'write file' })
+  extension.wrap(async _file => {})
+  void extension.run(
+    async function create() {
+      return 'release'
+    },
+    // @ts-expect-error the function returns a value, so a result is required
+    { message: 'create release' }
+  )
+  // @ts-expect-error the function returns a value, so a result is required
+  extension.wrap(file => String(file), { message: 'read file' })
+})
+
 test('wrap requires fallback options for non-void functions', () => {
   expectTypeOf(extension.wrap((file: string) => file, { result: 'fallback' })).toEqualTypeOf<
     (file: string) => Awaitable<string>
