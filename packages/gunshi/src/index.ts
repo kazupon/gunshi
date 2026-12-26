@@ -53,6 +53,7 @@ export {
 export { plugin } from './plugin/core.ts'
 
 export type { CommandContextParams } from './context.ts'
+export type { DefineWithTypesReturn, LazyWithTypesReturn } from './definition.ts'
 export type {
   CommandErrorOptions,
   CommandNotFoundErrorCode,

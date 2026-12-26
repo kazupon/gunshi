@@ -436,6 +436,27 @@ defineFromDefinition({ name: 'a', args: { s: { type: 'string', desc: 'S', requir
 defineI18n({ name: 'a', args: { s: { type: 'string', alias: 's' } }, resource, run })
 `
 
+/**
+ * A package that gives all its commands the same extensions, and exports the functions for it with its type
+ * declarations. The declarations name the types of the functions, so an entry has to export them
+ */
+const WITH_TYPES_EXPORTS = `import { defineWithTypes, lazyWithTypes } from 'gunshi'
+import * as definition from 'gunshi/definition'
+import * as packageOfDefinition from '@gunshi/definition'
+import { defineI18nWithTypes } from '@gunshi/plugin-i18n'
+
+export type Params = { extensions: { logger: { log: (message: string) => void } } }
+
+export const defineCommand = defineWithTypes<Params>()
+export const lazyCommand = lazyWithTypes<Params>()
+export const defineFromEntry = definition.defineWithTypes<Params>()
+export const lazyFromEntry = definition.lazyWithTypes<Params>()
+export const defineFromPackage = packageOfDefinition.defineWithTypes<Params>()
+export const lazyFromPackage = packageOfDefinition.lazyWithTypes<Params>()
+export const defineTranslated = defineI18nWithTypes<Params>()
+export const greet = defineCommand({ name: 'greet', run: ctx => ctx.extensions.logger.log('hello') })
+`
+
 let dir = ''
 
 beforeAll(() => {
@@ -513,4 +534,19 @@ test('an error of a key that an argument does not have names the key, and the ke
   }
   expect(reported).toHaveLength(expected.length)
   expect(result.status).not.toBe(0)
+})
+
+test('the functions of defineWithTypes and lazyWithTypes can be exported with type declarations', () => {
+  const library = path.join(dir, 'with-types-exports')
+  mkdirSync(library)
+  writeFileSync(path.join(library, 'commands.ts'), WITH_TYPES_EXPORTS)
+  const compilerOptions = { noEmit: false, declaration: true, emitDeclarationOnly: true }
+  writeFileSync(
+    path.join(library, 'tsconfig.json'),
+    `${JSON.stringify({ extends: '../tsconfig.json', compilerOptions, include: ['*.ts'] })}\n`
+  )
+  const tsc = path.join(ROOT, 'node_modules', '.bin', 'tsc')
+  const result = spawnSync(tsc, ['-p', 'tsconfig.json'], { cwd: library, encoding: 'utf8' })
+  expect(`${result.stdout}${result.stderr}`).toBe('')
+  expect(result.status).toBe(0)
 })

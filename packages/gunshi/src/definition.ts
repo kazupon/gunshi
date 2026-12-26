@@ -194,11 +194,18 @@ export function define(definition: any): any {
 /**
  * Return type for defineWithTypes
  *
+ * NOTE(kazupon): the entries export it for the packages that export such a function with their type declarations:
+ * TypeScript writes this name in them. Without the name it writes the type out, and reports the types in it that no
+ * entry exports.
+ *
  * @typeParam DefaultExtensions - The {@link ExtendContext} type extracted from G
  *
  * @internal
  */
-type DefineWithTypesReturn<DefaultExtensions extends ExtendContext, DefaultArgs extends Args> = <
+export type DefineWithTypesReturn<
+  DefaultExtensions extends ExtendContext,
+  DefaultArgs extends Args
+> = <
   A extends DefaultArgs = DefaultArgs,
   C extends Partial<Command<{ args: A; extensions: DefaultExtensions }>> = {}
 >(
@@ -458,13 +465,13 @@ function delegateTo<G extends GunshiParamsConstraint>(
 }
 
 /**
- * Return type for lazyWithTypes
+ * Return type for lazyWithTypes. The entries export it as they do {@link DefineWithTypesReturn}.
  *
  * @typeParam FullG - The normalized {@link GunshiParamsConstraint} type
  *
  * @internal
  */
-type LazyWithTypesReturn<FullG extends GunshiParamsConstraint> = <
+export type LazyWithTypesReturn<FullG extends GunshiParamsConstraint> = <
   D extends Partial<Command<FullG>> = {}
 >(
   loader: CommandLoader<FullG>,
