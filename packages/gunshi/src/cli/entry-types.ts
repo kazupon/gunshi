@@ -9,10 +9,10 @@ import type { Args, Awaitable, JsonResult, SubCommandable } from '../types.ts'
  * `G`, which a call does not infer from: an indexed access that waits for `G`, as `NoInfer` of TypeScript 5.4 does
  *
  * NOTE(kazupon): the first overload of `cli()` infers the arguments of the entry command from its `args`, and takes
- * `G` as `{ args: A; extensions: {} }` (#931). If `G` were inferred, a command of `define()` would give it from the
- * keys that the definition does not write, which `define()` types with the default parameters, such as `examples`, and
- * a command that spreads `jsonArgs` would not fit. Nor is the entry typed as `Command<{ args: A; extensions: {} }>`:
- * as the first overload, that breaks the inference of `define()` written in the call (#452).
+ * `G` as `{ args: A; extensions: {} }` (#931). If `G` were inferred, a runner typed with its own extensions would not
+ * fit a hook of the options that is typed with others. Nor is the entry typed as
+ * `Command<{ args: A; extensions: {} }>`: as the first overload, that breaks the inference of `define()` written in the
+ * call (#452).
  *
  * @typeParam G - The type of the parameters of a command
  *

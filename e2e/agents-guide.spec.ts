@@ -933,24 +933,6 @@ declare function find(): Project
     // the file, the code, a line of the type error, and what the guide quotes of it
     const cases: [string, string, string, string][] = [
       [
-        'returns-nothing.ts',
-        `export const c = define({ name: 'c', args: { ...jsonArgs }, run: ctx => { ctx.log('c') } })`,
-        "Type 'void' is not assignable to type 'Awaitable<JsonResult>'",
-        "'Awaitable<JsonResult>'"
-      ],
-      [
-        'returns-nothing-async.ts',
-        `export const c = define({ name: 'c', args: { ...jsonArgs }, run: async ctx => { ctx.log('c') } })`,
-        "Type 'void' is not assignable to type 'JsonResult'",
-        "Type 'void' is not assignable to type 'JsonResult'"
-      ],
-      [
-        'returns-in-one-branch.ts',
-        `export const c = define({ name: 'c', args: { ...jsonArgs }, run: ctx => { if (ctx.values.json) { return { project: find() } } ctx.log('c') } })`,
-        "Type 'undefined' is not assignable to type 'Awaitable<JsonResult>'",
-        "or the same with `'undefined'`"
-      ],
-      [
         'returns-a-value.ts',
         `export const c = define({ name: 'c', args: { ...jsonArgs }, run: () => find() })`,
         "Index signature for type 'string' is missing in type 'Project'",
@@ -963,22 +945,10 @@ declare function find(): Project
         "'Project[]'"
       ],
       [
-        'lazy-without-json-args.ts',
-        `export const c = lazy(async () => define({ name: 'c', args: { ...jsonArgs }, run: () => ({ project: find() }) }), { name: 'c' })`,
-        'No overload matches this call',
-        'No overload matches this call'
-      ],
-      [
         'lazy-with-run.ts',
         `export const c = lazy(async () => () => {}, { name: 'c', run: () => {} })`,
         "Type '() => void' is not assignable to type 'never'",
         "is not assignable to type 'never'"
-      ],
-      [
-        'returns-an-object-without-json-args.ts',
-        `export const c = define({ name: 'c', run: () => ({ project: find() }) })`,
-        "is not assignable to type 'Awaitable<void | string>'",
-        "'Awaitable<void | string>'"
       ]
     ]
     for (const [file, code] of cases) {

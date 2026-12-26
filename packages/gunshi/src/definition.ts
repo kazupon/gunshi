@@ -38,16 +38,19 @@
  */
 
 import type { UnknownArgKeys } from './arg-keys.ts'
+import type { NoInferParams } from './cli/entry-types.ts'
 import type {
   Args,
+  Awaitable,
   Command,
+  CommandContext,
   CommandLoader,
+  CommandRunnerResult,
   DefaultGunshiParams,
   ExtendContext,
   ExtractArgs,
   ExtractExtensions,
   GunshiParamsConstraint,
-  HasJsonArgs,
   LazyCommand,
   NormalizeToGunshiParams,
   Prettify
@@ -110,7 +113,7 @@ type CommandDefinition<
  *
  * @internal
  */
-type UnknownKeys<D, Shape> = { [K in Exclude<keyof D, keyof Shape>]: never }
+type UnknownKeys<D, Shape> = { [K in Exclude<keyof D, keyof Shape>]?: never }
 
 /**
  * The unknown keys of the arguments of a definition, if it has arguments
@@ -253,16 +256,49 @@ export function defineWithTypes<G extends GunshiParamsConstraint>(): DefineWithT
 }
 
 /**
- * A definition that does not spread `jsonArgs`. A definition that does is checked by the overload that ties the
- * runner to its arguments.
+ * The `ctx` of a command that a loader returns, for a definition with `args`
+ *
+ * NOTE(kazupon): TypeScript reads a loader without parameters before it infers the definition, when the arguments are
+ * `never`. In `() => import('./build.ts').then(m => m.run)`, what `lazy` expects then gets into the type of the loader,
+ * and the next overload would infer `never` from it, and reject the loader (#1050). It infers nothing from `any`. Nor
+ * does `lazy` infer the definition from the type that its result is assigned to, as in `const build: LazyCommand = …`.
  *
  * @internal
  */
-type WithoutJsonArgs<D> = D extends { args: infer A }
-  ? HasJsonArgs<A> extends true
-    ? never
-    : unknown
-  : unknown
+type LoadedContext<G extends GunshiParamsConstraint> = [ExtractArgs<G>] extends [never]
+  ? any
+  : Readonly<CommandContext<G>>
+
+/**
+ * A command runner that a loader returns. See {@linkcode LoadedContext}.
+ *
+ * @internal
+ */
+type LoadedRunner<G extends GunshiParamsConstraint> = (ctx: LoadedContext<G>) => CommandRunnerResult
+
+/**
+ * A command that a loader returns: {@linkcode Command} with `args` and the functions that take `ctx` typed as
+ * {@linkcode LoadedContext} is
+ *
+ * @internal
+ */
+type LoadedCommand<G extends GunshiParamsConstraint> = Omit<
+  Command<G>,
+  'args' | 'examples' | 'rendering' | 'run'
+> & {
+  /** see {@link Command.args} */
+  args?: [ExtractArgs<G>] extends [never] ? any : ExtractArgs<G>
+  /** see {@link Command.examples} */
+  examples?: string | ((ctx: LoadedContext<G>) => Awaitable<string>)
+  /** see {@link Command.rendering} */
+  rendering?: {
+    header?: ((ctx: LoadedContext<G>) => Promise<string>) | null
+    usage?: ((ctx: LoadedContext<G>) => Promise<string>) | null
+    validationErrors?: ((ctx: LoadedContext<G>, error: AggregateError) => Promise<string>) | null
+  }
+  /** see {@link Command.run} */
+  run?: LoadedRunner<G>
+}
 
 /**
  * Define a {@link LazyCommand | lazy command}.
@@ -320,12 +356,15 @@ export function lazy<A extends Args>(
 export function lazy<
   D extends { args: Args } & Partial<Command<{ args: D['args']; extensions: {} }>>
 >(
-  loader: CommandLoader<{ args: D['args']; extensions: {} }>,
+  loader: () => Awaitable<
+    | LoadedCommand<{ args: D['args']; extensions: {} }>
+    | LoadedRunner<{ args: D['args']; extensions: {} }>
+  >,
   definition: D &
     UnknownKeys<D, LazyDefinitionShape<{ args: D['args']; extensions: {} }>> &
     UnknownArgKeysOf<D> &
     WithoutRun<D>
-): LazyCommand<{ args: D['args']; extensions: {} }, D>
+): LazyCommand<{ args: D['args']; extensions: {} }, NoInferParams<D>>
 
 /**
  * Define a {@link LazyCommand | lazy command} with explicit Gunshi parameters and optional definition.
@@ -343,11 +382,7 @@ export function lazy<
   D extends Partial<Command<G>> = Omit<Partial<Command<G>>, 'run'>
 >(
   loader: CommandLoader<G>,
-  definition?: D &
-    WithoutJsonArgs<D> &
-    UnknownKeys<D, LazyDefinitionShape<G>> &
-    UnknownArgKeysOf<D> &
-    WithoutRun<D>
+  definition?: D & UnknownKeys<D, LazyDefinitionShape<G>> & UnknownArgKeysOf<D> & WithoutRun<D>
 ): LazyCommand<G, D>
 
 /**

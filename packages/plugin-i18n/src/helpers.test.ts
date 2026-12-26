@@ -4,7 +4,7 @@ import { describe, expect, expectTypeOf, test, vi } from 'vite-plus/test'
 import { defineI18n, defineI18nWithTypes, withI18nResource } from './helpers.ts'
 import i18n from './index.ts'
 
-import type { Args, CommandRunner } from '@gunshi/plugin'
+import type { Args, CommandRunner, CommandRunnerResult } from '@gunshi/plugin'
 import type { CommandResourceFetcher, I18nCommand } from './types.ts'
 
 describe('defineI18n', () => {
@@ -37,7 +37,7 @@ describe('defineI18n', () => {
       },
       examples: 'complex --flag\ncomplex --value 42',
       toKebab: false,
-      run: (_ctx): string | void | Promise<string | void> => 'done'
+      run: (_ctx): CommandRunnerResult => 'done'
     })
 
     /**
@@ -168,7 +168,7 @@ describe('defineI18nWithTypes', () => {
           examples: 'count --count 5'
         }
       },
-      run: (ctx): string | void | Promise<string | void> => {
+      run: (ctx): CommandRunnerResult => {
         expectTypeOf(ctx.values).toEqualTypeOf<{ count: number }>()
 
         expectTypeOf(ctx.extensions).toEqualTypeOf<any>()
@@ -228,7 +228,7 @@ describe('defineI18nWithTypes', () => {
           examples: 'count --count 5'
         }
       },
-      run: (ctx): string | void | Promise<string | void> => {
+      run: (ctx): CommandRunnerResult => {
         expectTypeOf(ctx.values).toEqualTypeOf<{ count: number }>()
         expectTypeOf(ctx.extensions).toEqualTypeOf<MyExtensions>()
 
@@ -288,7 +288,7 @@ describe('defineI18nWithTypes', () => {
       name: 'count',
       args,
       resource,
-      run: (ctx): string | void | Promise<string | void> => {
+      run: (ctx): CommandRunnerResult => {
         expectTypeOf(ctx.values).toEqualTypeOf<{ count: number }>()
         expectTypeOf(ctx.extensions).toEqualTypeOf<MyExtensions>()
 

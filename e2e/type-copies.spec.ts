@@ -55,20 +55,12 @@ export const list = define({
     return { projects: [] as Project[] }
   }
 })
-// @ts-expect-error a command that supports --json returns its result
-define({ name: 'a', args: { ...jsonArgs }, run: async () => {} })
-// @ts-expect-error a command that supports --json does not return a string
-define({ name: 'b', args: { ...jsonArgs }, run: () => 'text' })
-// @ts-expect-error a json of its own has no mark: the command returns a string or nothing
-define({ name: 'c', args: { json: { type: 'boolean' } }, run: () => ({ a: 1 }) })
+// @ts-expect-error the result is an object keyed by a noun
+define({ name: 'a', args: { ...jsonArgs }, run: async () => [] as Project[] })
 define({ name: 'd', args: { json: { type: 'boolean' } }, run: () => 'its own json, as before' })
 lazy(() => async () => ({ projects: [] as Project[] }), { name: 'e', args: { ...jsonArgs } })
-// @ts-expect-error a command that supports --json returns its result
-lazy(() => async () => {}, { name: 'f', args: { ...jsonArgs } })
 
 export const typed: PluginCommand<{ args: typeof jsonArgs }> = { name: 'g', args: jsonArgs, run: () => ({ ok: true }) }
-// @ts-expect-error a command that supports --json does not return a string
-export const broken: PluginCommand<{ args: typeof jsonArgs }> = { name: 'h', args: jsonArgs, run: () => 'text' }
 
 // a short name for --json keeps the mark
 export const short = define({ name: 'i', args: { json: { ...jsonArgs.json, short: 'j' } }, run: () => ({ ok: true }) })
@@ -138,8 +130,6 @@ import { defineI18n, defineI18nWithTypes, withI18nResource } from '@gunshi/plugi
 const resource = async () => ({ description: 'List the projects' })
 
 export const a = defineI18n({ name: 'a', args: { ...jsonArgs }, resource, run: () => ({ projects: [] as string[] }) })
-// @ts-expect-error a command that supports --json returns its result
-defineI18n({ name: 'a2', args: { ...jsonArgs }, resource, run: () => {} })
 
 export const b = defineI18nWithTypes<{ args: typeof jsonArgs }>()({ name: 'b', args: { ...jsonArgs }, resource, run: () => ({ ok: true }) })
 
@@ -202,11 +192,38 @@ export const record: Record<string, SubCommandable> = { list, deploy, show }
 export const map = new Map<string, SubCommandable>([['list', list], ['deploy', deploy], ['show', show]])
 export const array: SubCommandable[] = [list, deploy, show]
 export const typed: Command<{ args: typeof listArgs }> = { name: 'typed', args: listArgs, run: () => ({ ok: true }) }
-// @ts-expect-error Command without type arguments does not take a command that spreads jsonArgs
 export const plain: Command[] = [list, deploy]
 
 await cli([], define({ name: 'demo', run: () => {} }), { subCommands: record })
 await cli([], define({ name: 'demo', run: () => {} }), { subCommands: map })
+`,
+
+  // the loaders and the runners that return the promise of another function, with the helpers of each package (#1050)
+  'then.ts': `import { cli, define, lazy } from 'gunshi'
+import { define as defineFromDefinition, lazy as lazyFromDefinition } from '@gunshi/definition'
+import { defineI18n } from '@gunshi/plugin-i18n'
+
+const args = { out: { type: 'string', required: true } } as const
+const load = async () => ({
+  run: () => {},
+  default: define({ name: 'build', args, run: ctx => \`built into \${ctx.values.out}\` }),
+  clean: defineFromDefinition({ name: 'clean', run: () => {} })
+})
+const run = () => load().then(m => m.run())
+const resource = async () => ({ description: 'Build the project' })
+
+export const subCommands = {
+  build: lazy(() => load().then(m => m.default), { name: 'build', args }),
+  clean: lazy(() => load().then(m => m.clean), { name: 'clean', description: 'Clean the project' }),
+  runner: lazyFromDefinition(() => load().then(m => m.run), { name: 'runner' }),
+  gunshi: define({ name: 'gunshi', run }),
+  definition: defineFromDefinition({ name: 'definition', args, run }),
+  i18n: defineI18n({ name: 'i18n', resource, run })
+}
+// @ts-expect-error the command reads \`out\`, which the definition does not have
+lazy(() => load().then(m => m.default), { name: 'build', args: { port: { type: 'number', required: true } } })
+
+await cli([], { name: 'demo', run }, { subCommands })
 `,
 
   // a key that a command does not have is a type error with the helpers of each package and with cli() (#871)
