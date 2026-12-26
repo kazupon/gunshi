@@ -499,7 +499,7 @@ afterAll(() => {
  *
  * @param name - The name of the directory of the package
  * @param source - The source of the package
- * @returns The errors that TypeScript reports, or an empty string
+ * @returns The errors that TypeScript reports, or an empty string when both of its runs succeed
  */
 function checkDeclarations(name: string, source: string): string {
   const library = path.join(dir, name)
@@ -516,6 +516,10 @@ function checkDeclarations(name: string, source: string): string {
     )
     const result = spawnSync(tsc, ['-p', 'tsconfig.json'], { cwd: library, encoding: 'utf8' })
     errors += `${result.stdout}${result.stderr}`
+    if (result.status !== 0) {
+      // a compiler that is killed reports nothing
+      errors += `tsc exited with ${result.status ?? result.signal}\n`
+    }
   }
   return errors
 }
