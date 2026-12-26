@@ -31,7 +31,7 @@ supportedArchitectures:
     - glibc
     - musl
 catalog:
-  typescript: ^7.0.2
+  typescript: 7.1.2
   zod: ^4.4.3
   publint: ^0.3.20
   vite-plus: 1.12.0
@@ -39,7 +39,7 @@ catalog:
   "@types/node": ^26.0.0
   vitepress-api-references: ^0.6.0
   tsx: ^4.21.0
-  args-tokens: 1.4.0
+  args-tokens: 2.1.1
 minimumReleaseAge: 1440
 minimumReleaseAgeExclude:
   - zod

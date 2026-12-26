@@ -18,12 +18,23 @@ import type {
 import type { CommandResourceFetcher, I18nCommand } from './types.ts'
 
 /**
+ * `Errors` when a definition has `Keys`, the keys that are wrong in it, and `unknown` when it has none. A copy of
+ * `ErrorIf` of `gunshi` (`packages/gunshi/src/arg-keys.ts`), which says why it is written so: change both.
+ *
+ * @internal
+ */
+type ErrorIf<Keys, Errors> = ([Keys] extends [never] ? false : true) extends true ? Errors : unknown
+
+/**
  * The keys of a definition that an i18n command does not have, mapped to `never`, so that a typo such
  * as `subcommands` is reported at the key (#871). See `UnknownKeys` of `gunshi/definition`.
  *
  * @internal
  */
-type UnknownKeys<D, Shape> = { [K in Exclude<keyof D, keyof Shape>]: never }
+type UnknownKeys<D, Shape> = ErrorIf<
+  Exclude<keyof D, keyof Shape>,
+  { [K in Exclude<keyof D, keyof Shape>]: never }
+>
 
 /**
  * The keys that people write in an argument, from another library or by a typo, with the key of Gunshi to use
@@ -44,8 +55,8 @@ type ArgKeyHints = {
  *
  * @internal
  */
-type UnknownArgKeyMessage<P> =
-  `'${P & string}' is not a key of an argument${P extends keyof ArgKeyHints ? `: use '${ArgKeyHints[P]}'` : ''}`
+type UnknownArgKeyMessage<P extends string> =
+  `'${P}' is not a key of an argument${P extends keyof ArgKeyHints ? `: use '${ArgKeyHints[P]}'` : ''}`
 
 /**
  * The keys of all the members of a union of schemas: `keyof` of a union has only the keys that every member has. See
@@ -53,7 +64,14 @@ type UnknownArgKeyMessage<P> =
  *
  * @internal
  */
-type KeysOfEach<S> = S extends unknown ? keyof S : never
+type KeysOfEach<S> = 0 extends 1 & S ? never : S extends unknown ? keyof S : never
+
+/**
+ * The keys of a schema that `ArgSchema` does not have. See `ExtraArgKeys` of `gunshi`.
+ *
+ * @internal
+ */
+type ExtraArgKeys<S> = Exclude<KeysOfEach<S> & string, keyof ArgSchema | `~gunshi.${string}`>
 
 /**
  * The keys of each argument that `ArgSchema` does not have, mapped to a type that names the key, so that the error
@@ -61,13 +79,10 @@ type KeysOfEach<S> = S extends unknown ? keyof S : never
  *
  * @internal
  */
-type UnknownArgKeys<A> = {
-  [K in keyof A]: {
-    [P in Exclude<KeysOfEach<A[K]>, keyof ArgSchema | `~gunshi.${string}`>]: {
-      [M in UnknownArgKeyMessage<P>]: never
-    }
-  }
-}
+type UnknownArgKeys<A> = ErrorIf<
+  A extends unknown ? { [K in keyof A]: ExtraArgKeys<A[K]> }[keyof A] : never,
+  { [K in keyof A]: { [P in ExtraArgKeys<A[K]>]: { [M in UnknownArgKeyMessage<P>]: never } } }
+>
 
 /**
  * The result type of the {@linkcode defineI18n} function
@@ -153,7 +168,7 @@ export function defineI18n<
       'resource' | 'args'
     > & {
       resource?: CommandResourceFetcher<{ args: A; extensions: ExtractExtensions<G> }>
-    } & UnknownKeys<C, I18nCommand<{ args: A; extensions: ExtractExtensions<G> }>> & {
+    } & UnknownKeys<C, I18nCommand> & {
       args?: UnknownArgKeys<A>
     }
 ): I18nCommandDefinitionResult<{ args: A; extensions: ExtractExtensions<G> }, C>
@@ -169,14 +184,15 @@ export function defineI18n(definition: any): any {
 }
 
 /**
- * Return type for {@link defineI18nWithTypes}
+ * Return type for {@link defineI18nWithTypes}. It is exported for the packages that export such a function with their
+ * type declarations: see `DefineWithTypesReturn` of `gunshi/definition`.
  *
  * @typeParam DefaultExtensions - The {@linkcode ExtendContext} type extracted from G
  * @typeParam DefaultArgs - The {@linkcode Args} type extracted from G
  *
  * @internal
  */
-type DefineI18nWithTypesReturn<
+export type DefineI18nWithTypesReturn<
   DefaultExtensions extends ExtendContext,
   DefaultArgs extends Args
 > = <A extends DefaultArgs = DefaultArgs, C = {}>(
@@ -185,7 +201,7 @@ type DefineI18nWithTypesReturn<
       'resource' | 'args'
     > & {
       resource?: CommandResourceFetcher<{ args: A; extensions: DefaultExtensions }>
-    } & UnknownKeys<C, I18nCommand<{ args: A; extensions: DefaultExtensions }>> & {
+    } & UnknownKeys<C, I18nCommand> & {
       args?: UnknownArgKeys<A>
     }
 ) => I18nCommandDefinitionResult<{ args: A; extensions: DefaultExtensions }, C>
@@ -244,7 +260,7 @@ export function defineI18nWithTypes<G extends GunshiParamsConstraint>(): DefineI
         'resource' | 'args'
       > & {
         resource?: CommandResourceFetcher<{ args: A; extensions: DefaultExtensions }>
-      } & UnknownKeys<C, I18nCommand<{ args: A; extensions: DefaultExtensions }>> & {
+      } & UnknownKeys<C, I18nCommand> & {
         args?: UnknownArgKeys<A>
       }
   ): I18nCommandDefinitionResult<{ args: A; extensions: DefaultExtensions }, C> => {
@@ -289,7 +305,7 @@ export function withI18nResource<
 >(
   // NOTE(kazupon): the command may be a `SubCommandable` (#862), so its keys, such as `commandName`,
   // are known too
-  command: C & UnknownKeys<C, I18nCommand<G> & SubCommandable>,
+  command: C & UnknownKeys<C, I18nCommand & SubCommandable>,
   resource: CommandResourceFetcher<G>
 ): WithI18nResourceResult<G, C> {
   /**

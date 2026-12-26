@@ -126,6 +126,9 @@ export interface DryRunExtension {
    * Whether dry-run mode is enabled.
    */
   readonly enabled: boolean
+  // NOTE(kazupon): the default of `R` is for the functions that TypeScript reads after the options: `async file => {}`,
+  // and, up to TypeScript 5.9, `async function build() {}`. It checks the options with the default first. Without a
+  // default it takes `R` for `unknown`, which requires a result.
   /**
    * Run a side-effect task, or skip it in dry-run mode.
    *
@@ -133,7 +136,7 @@ export interface DryRunExtension {
    * @param options - Dry-run message and fallback result options.
    * @returns The task result, or dry-run fallback result
    */
-  run<R>(
+  run<R = void>(
     task: () => Awaitable<R>,
     ...options: DryRunOptionsArg<R, DryRunRunResult<R>>
   ): Awaitable<R>
@@ -144,7 +147,7 @@ export interface DryRunExtension {
    * @param options - Dry-run message and fallback result options.
    * @returns A wrapped function
    */
-  wrap<A extends unknown[], R>(
+  wrap<A extends unknown[], R = void>(
     fn: (...args: A) => Awaitable<R>,
     ...options: DryRunOptionsArg<R, DryRunWrapResult<A, R>>
   ): (...args: A) => Awaitable<R>

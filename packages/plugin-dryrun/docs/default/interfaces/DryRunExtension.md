@@ -19,7 +19,7 @@ export interface DryRunExtension
 ### run()
 
 ```ts
-run<R>(task: () => Awaitable<R>, ...options: DryRunOptionsArg<R, DryRunRunResult<R>>): Awaitable<R>;
+run<R = void>(task: () => Awaitable<R>, ...options: DryRunOptionsArg<R, DryRunRunResult<R>>): Awaitable<R>;
 ```
 
 Run a side-effect task, or skip it in dry-run mode.
@@ -28,7 +28,7 @@ Run a side-effect task, or skip it in dry-run mode.
 
 | Name |
 | --- |
-| `R` |
+| `R` = `void` |
 
 #### Parameters
 
@@ -46,7 +46,7 @@ Run a side-effect task, or skip it in dry-run mode.
 ### wrap()
 
 ```ts
-wrap<A extends unknown[], R>(fn: (...args: A) => Awaitable<R>, ...options: DryRunOptionsArg<R, DryRunWrapResult<A, R>>): (...args: A) => Awaitable<R>;
+wrap<A extends unknown[], R = void>(fn: (...args: A) => Awaitable<R>, ...options: DryRunOptionsArg<R, DryRunWrapResult<A, R>>): (...args: A) => Awaitable<R>;
 ```
 
 Wrap a side-effect function, or skip it in dry-run mode.
@@ -56,7 +56,7 @@ Wrap a side-effect function, or skip it in dry-run mode.
 | Name |
 | --- |
 | `A` *extends* `unknown[]` |
-| `R` |
+| `R` = `void` |
 
 #### Parameters
 

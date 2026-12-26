@@ -598,6 +598,86 @@ describe('a loader and a run written with then (#1050)', () => {
   })
 })
 
+describe('a definition that is not an object', () => {
+  const loader = (): CommandRunner => () => {}
+
+  test('the helpers reject it', () => {
+    // @ts-expect-error the name alone is not a definition
+    define('build')
+    // @ts-expect-error nor is a runner
+    define(() => {})
+    // @ts-expect-error nor is an array
+    defineWithTypes<{ extensions: LoggerExtensions }>()(['build'])
+    // @ts-expect-error the name alone is not a definition
+    lazy(loader, 'deploy')
+    // @ts-expect-error the name alone is not a definition
+    lazyWithTypes<{ extensions: LoggerExtensions }>()(loader, 'deploy')
+  })
+
+  test('an object without keys, and an instance of a class with the keys of a command, are accepted', () => {
+    class Definition {
+      name = 'build'
+      description = 'Build the app'
+    }
+    define({})
+    lazy(loader, {})
+    expectTypeOf(define(new Definition()).name).toEqualTypeOf<string>()
+    lazy(loader, new Definition())
+  })
+
+  // TypeScript first looks at a definition without the functions that have a parameter without a type or use `this`
+  test('an object with a function that TypeScript reads later is accepted', () => {
+    const cached = <P extends unknown[], R>(fn: (...args: P) => R): ((...args: P) => R) => fn
+    const lazyWithLogger = lazyWithTypes<{ extensions: LoggerExtensions }>()
+    lazyWithLogger(loader, { name: 'deploy', examples: cached(ctx => `$ ${ctx.name}`) })
+    lazyWithLogger(loader, {
+      name: 'deploy',
+      // @ts-expect-error `ctx` has no type here, which is an error only with `noImplicitAny`
+      examples: ctx => `$ ${ctx.name}`
+    })
+    const deploy: LazyCommand = lazy(loader, {
+      name: 'deploy',
+      examples() {
+        return typeof this
+      }
+    })
+    expectTypeOf(deploy.commandName).toEqualTypeOf<string | undefined>()
+  })
+})
+
+/**
+ * NOTE(kazupon): in these functions the keys of the definition are not known, so the helpers cannot look for the keys
+ * that a command or an argument does not have. They take the definition, and v0.37.3 did too.
+ */
+describe('a definition with type parameters (#1055)', () => {
+  const loader = (): CommandRunner => () => {}
+  const host = { host: { type: 'string', required: true } } as const
+
+  test('a function takes the arguments of a lazy command', () => {
+    const remote = <A extends Args>(name: string, args: A) => lazy(loader, { name, args })
+    expectTypeOf(remote('push', host).args).toEqualTypeOf<typeof host>()
+    // the lazy commands of the plugins with their own extensions
+    const lazyWithLogger = lazyWithTypes<{ extensions: LoggerExtensions }>()
+    const logged = <D extends Partial<Command>>(definition: D) => lazyWithLogger(loader, definition)
+    logged({ name: 'push' })
+  })
+
+  test('a function takes the definition of a command', () => {
+    const named = <D extends { name: string }>(definition: D) => define(definition)
+    expectTypeOf(named({ name: 'push' }).name).toEqualTypeOf<string>()
+    const lazyNamed = <D extends { name: string }>(definition: D) => lazy(loader, definition)
+    expectTypeOf(lazyNamed({ name: 'push' }).commandName).toEqualTypeOf<string>()
+    const internal = <C extends Command>(command: C) => define({ ...command, internal: true })
+    internal(define({ name: 'push', run: () => {} }))
+  })
+
+  test('a function adds an argument to the ones that it takes', () => {
+    const verbose = <A extends Args>(args: A) =>
+      define({ name: 'push', args: { ...args, verbose: { type: 'boolean' } }, run: () => {} })
+    verbose(host)
+  })
+})
+
 /**
  * NOTE(kazupon): a key that an argument does not have is reported at the key, with a type that
  * names the key, and the key to use instead for a key of another library or a typo, such as
@@ -711,6 +791,28 @@ describe('the keys that an argument does not have (#930)', () => {
         expectTypeOf(ctx.values.r).toEqualTypeOf<string>()
       }
     })
+  })
+
+  test('arguments typed as any are accepted, and the keys of the others are checked', () => {
+    const store: any = { type: 'string' }
+    define<any>({ name: 'add', args: { store: { type: 'string', default: 'a' } }, run })
+    define<{ args: any }>({ name: 'add', args: { store: { type: 'string' } }, run })
+    define({ name: 'add', args: { store }, run })
+    lazy<any>(loader, { name: 'add', args: { store: { type: 'string' } } })
+    defineWithTypes<any>()({ name: 'add', args: { store: { type: 'string' } }, run })
+    // @ts-expect-error `desc`, next to an argument typed as any
+    define({ name: 'add', args: { store, count: { type: 'number', desc: 'S' } }, run })
+  })
+
+  test('define and lazy reject them in one member of a union of arguments', () => {
+    type Value = { store: { type: 'string'; desc: 'S' } } | { count: { type: 'number' } }
+    const args: Value = strict
+      ? { store: { type: 'string', desc: 'S' } }
+      : { count: { type: 'number' } }
+    // @ts-expect-error `desc`, in the arguments of one member
+    define({ name: 'add', args, run })
+    // @ts-expect-error `desc`, in the arguments of one member
+    lazy(loader, { name: 'add', args })
   })
 
   test('the arguments typed as Args, and in variables without unknown keys, are accepted', () => {

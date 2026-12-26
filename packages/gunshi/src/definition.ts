@@ -37,7 +37,7 @@
  * @license MIT
  */
 
-import type { UnknownArgKeys } from './arg-keys.ts'
+import type { ErrorIf, UnknownArgKeys } from './arg-keys.ts'
 import type { NoInferParams } from './cli/entry-types.ts'
 import type {
   Args,
@@ -98,9 +98,7 @@ type CommandDefinition<
   A extends Args,
   E extends ExtendContext,
   C extends Partial<Command<{ args: A; extensions: E }>>
-> = C &
-  Command<{ args: A; extensions: E }> &
-  UnknownKeys<C, Command<{ args: A; extensions: E }>> & { args?: UnknownArgKeys<A> }
+> = C & Command<{ args: A; extensions: E }> & UnknownKeys<C, Command> & { args?: UnknownArgKeys<A> }
 
 /**
  * The keys of a definition that the shape does not have, mapped to `never`
@@ -109,18 +107,28 @@ type CommandDefinition<
  * their result. A type parameter that is inferred from an object literal takes in every key of the
  * literal, and TypeScript checks no excess property against it, so a typo such as `subcommands`
  * would type-check and be ignored at run time (#871). Mapping the keys that the shape does not have
- * to `never` reports each of them at the key.
+ * to `never` reports each of them at the key. `Shape` is `Command`, and not `Command<G>`, which has
+ * the same keys: TypeScript can leave the name `G` in the type declarations of a package that wraps a
+ * helper, where nothing has this name.
  *
  * @internal
  */
-type UnknownKeys<D, Shape> = { [K in Exclude<keyof D, keyof Shape>]?: never }
+type UnknownKeys<D, Shape> = ErrorIf<
+  Exclude<keyof D, keyof Shape>,
+  { [K in Exclude<keyof D, keyof Shape>]?: never }
+>
 
 /**
- * The unknown keys of the arguments of a definition, if it has arguments
+ * The unknown keys of the arguments of a definition, and `unknown` when there are none
+ *
+ * NOTE(kazupon): `{ args?: unknown }` is not enough when there are none. TypeScript first looks at a definition without
+ * the functions that it reads later, such as `examples: ctx => …`, and this type can be all that it expects then, as in
+ * `lazyWithTypes`. `{ name: 'build' }` has nothing in common with `{ args?: unknown }`, and would be an error.
  *
  * @internal
  */
-type UnknownArgKeysOf<D> = D extends { args?: infer A } ? { args?: UnknownArgKeys<A> } : unknown
+type UnknownArgKeysOf<D extends { args?: unknown }> =
+  unknown extends UnknownArgKeys<D['args']> ? unknown : { args?: UnknownArgKeys<D['args']> }
 
 /**
  * The shape of the definition of a lazy command: a command, and the `resource` of the i18n plugin,
@@ -128,7 +136,7 @@ type UnknownArgKeysOf<D> = D extends { args?: infer A } ? { args?: UnknownArgKey
  *
  * @internal
  */
-type LazyDefinitionShape<G extends GunshiParamsConstraint> = Command<G> & { resource?: unknown }
+type LazyDefinitionShape = Command & { resource?: unknown }
 
 /**
  * A definition of a lazy command without `run`: the `run` that a definition has is mapped to `never`
@@ -141,7 +149,7 @@ type LazyDefinitionShape<G extends GunshiParamsConstraint> = Command<G> & { reso
  *
  * @internal
  */
-type WithoutRun<D> = { [K in D extends { run: unknown } ? 'run' : never]: never }
+type WithoutRun<D> = ErrorIf<D extends { run: unknown } ? 'run' : never, { run: never }>
 
 /**
  * Define a {@link Command | command}.
@@ -194,11 +202,18 @@ export function define(definition: any): any {
 /**
  * Return type for defineWithTypes
  *
+ * NOTE(kazupon): the entries export it for the packages that export such a function with their type declarations:
+ * TypeScript writes this name in them. Without the name it writes the type out, and fails on a type in it that only the
+ * files of this package share, such as `UnknownArgKeys`.
+ *
  * @typeParam DefaultExtensions - The {@link ExtendContext} type extracted from G
  *
  * @internal
  */
-type DefineWithTypesReturn<DefaultExtensions extends ExtendContext, DefaultArgs extends Args> = <
+export type DefineWithTypesReturn<
+  DefaultExtensions extends ExtendContext,
+  DefaultArgs extends Args
+> = <
   A extends DefaultArgs = DefaultArgs,
   C extends Partial<Command<{ args: A; extensions: DefaultExtensions }>> = {}
 >(
@@ -360,10 +375,7 @@ export function lazy<
     | LoadedCommand<{ args: D['args']; extensions: {} }>
     | LoadedRunner<{ args: D['args']; extensions: {} }>
   >,
-  definition: D &
-    UnknownKeys<D, LazyDefinitionShape<{ args: D['args']; extensions: {} }>> &
-    UnknownArgKeysOf<D> &
-    WithoutRun<D>
+  definition: D & UnknownKeys<D, LazyDefinitionShape> & UnknownArgKeysOf<D> & WithoutRun<D>
 ): LazyCommand<{ args: D['args']; extensions: {} }, NoInferParams<D>>
 
 /**
@@ -382,7 +394,7 @@ export function lazy<
   D extends Partial<Command<G>> = Omit<Partial<Command<G>>, 'run'>
 >(
   loader: CommandLoader<G>,
-  definition?: D & UnknownKeys<D, LazyDefinitionShape<G>> & UnknownArgKeysOf<D> & WithoutRun<D>
+  definition?: D & UnknownKeys<D, LazyDefinitionShape> & UnknownArgKeysOf<D> & WithoutRun<D>
 ): LazyCommand<G, D>
 
 /**
@@ -458,17 +470,17 @@ function delegateTo<G extends GunshiParamsConstraint>(
 }
 
 /**
- * Return type for lazyWithTypes
+ * Return type for lazyWithTypes. The entries export it as they do {@link DefineWithTypesReturn}.
  *
  * @typeParam FullG - The normalized {@link GunshiParamsConstraint} type
  *
  * @internal
  */
-type LazyWithTypesReturn<FullG extends GunshiParamsConstraint> = <
+export type LazyWithTypesReturn<FullG extends GunshiParamsConstraint> = <
   D extends Partial<Command<FullG>> = {}
 >(
   loader: CommandLoader<FullG>,
-  definition?: D & UnknownKeys<D, LazyDefinitionShape<FullG>> & UnknownArgKeysOf<D> & WithoutRun<D>
+  definition?: D & UnknownKeys<D, LazyDefinitionShape> & UnknownArgKeysOf<D> & WithoutRun<D>
 ) => LazyCommand<FullG, D>
 
 /**
