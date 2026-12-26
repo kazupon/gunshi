@@ -184,14 +184,15 @@ export function defineI18n(definition: any): any {
 }
 
 /**
- * Return type for {@link defineI18nWithTypes}
+ * Return type for {@link defineI18nWithTypes}. It is exported for the packages that export such a function with their
+ * type declarations: see `DefineWithTypesReturn` of `gunshi/definition`.
  *
  * @typeParam DefaultExtensions - The {@linkcode ExtendContext} type extracted from G
  * @typeParam DefaultArgs - The {@linkcode Args} type extracted from G
  *
  * @internal
  */
-type DefineI18nWithTypesReturn<
+export type DefineI18nWithTypesReturn<
   DefaultExtensions extends ExtendContext,
   DefaultArgs extends Args
 > = <A extends DefaultArgs = DefaultArgs, C = {}>(

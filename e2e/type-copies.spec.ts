@@ -436,6 +436,18 @@ defineFromDefinition({ name: 'a', args: { s: { type: 'string', desc: 'S', requir
 defineI18n({ name: 'a', args: { s: { type: 'string', alias: 's' } }, resource, run })
 `
 
+/**
+ * The helpers that return a function, for each entry that has them. A package calls them with the extensions of its
+ * plugins, and exports the functions with its type declarations. The declarations name the types of the functions, so
+ * the entry has to export them
+ */
+const WITH_TYPES_HELPERS: [entry: string, helpers: string[]][] = [
+  ['gunshi', ['defineWithTypes', 'lazyWithTypes']],
+  ['gunshi/definition', ['defineWithTypes', 'lazyWithTypes']],
+  ['@gunshi/definition', ['defineWithTypes', 'lazyWithTypes']],
+  ['@gunshi/plugin-i18n', ['defineI18nWithTypes']]
+]
+
 let dir = ''
 
 beforeAll(() => {
@@ -449,7 +461,12 @@ beforeAll(() => {
   for (const [specifier, name] of Object.entries(PACKAGES)) {
     symlinkSync(path.join(ROOT, 'packages', name), path.join(dir, 'node_modules', specifier))
   }
-  writeFileSync(path.join(dir, 'package.json'), '{ "type": "module" }\n')
+  // the packages are links: TypeScript 7.1 names a linked package in the declarations only when it is a dependency
+  const dependencies = Object.fromEntries(Object.keys(PACKAGES).map(name => [name, '*']))
+  writeFileSync(
+    path.join(dir, 'package.json'),
+    `${JSON.stringify({ type: 'module', dependencies })}\n`
+  )
   writeFileSync(
     path.join(dir, 'tsconfig.json'),
     `${JSON.stringify({
@@ -559,3 +576,18 @@ test('an error of a key that an argument does not have names the key, and the ke
   expect(reported).toHaveLength(expected.length)
   expect(result.status).not.toBe(0)
 })
+
+// one package for each entry: with two in one program, TypeScript takes a name that one lacks from the other
+test.each(WITH_TYPES_HELPERS)(
+  'a package can export the functions that the WithTypes helpers of %s return, with type declarations',
+  (entry, helpers) => {
+    const exported = helpers.map(helper => `export const ${helper}Params = ${helper}<Params>()`)
+    const source = `import { ${helpers.join(', ')} } from '${entry}'
+
+export type Params = { extensions: { logger: { log: (message: string) => void } } }
+
+${exported.join('\n')}
+`
+    expect(checkDeclarations(`functions-of-${entry.replaceAll('/', '-')}`, source)).toBe('')
+  }
+)
