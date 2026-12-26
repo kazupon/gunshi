@@ -476,11 +476,56 @@ afterAll(() => {
   }
 })
 
+/**
+ * Build the type declarations of a package, and type-check them: TypeScript can write ones that are not valid, without
+ * an error
+ *
+ * @param name - The name of the directory of the package
+ * @param source - The source of the package
+ * @returns The errors that TypeScript reports, or an empty string when both of its runs succeed
+ */
+function checkDeclarations(name: string, source: string): string {
+  const library = path.join(dir, name)
+  mkdirSync(library)
+  writeFileSync(path.join(library, 'commands.ts'), source)
+  const emit = { noEmit: false, declaration: true, emitDeclarationOnly: true, outDir: 'types' }
+  const configs = [{ compilerOptions: emit, include: ['commands.ts'] }, { include: ['types'] }]
+  const tsc = path.join(ROOT, 'node_modules', '.bin', 'tsc')
+  let errors = ''
+  for (const config of configs) {
+    writeFileSync(
+      path.join(library, 'tsconfig.json'),
+      `${JSON.stringify({ extends: '../tsconfig.json', ...config })}\n`
+    )
+    const result = spawnSync(tsc, ['-p', 'tsconfig.json'], { cwd: library, encoding: 'utf8' })
+    errors += `${result.stdout}${result.stderr}`
+    if (result.status !== 0) {
+      // a compiler that is killed reports nothing
+      errors += `tsc exited with ${result.status ?? result.signal}\n`
+    }
+  }
+  return errors
+}
+
 test('the programs type-check against the built declarations of the packages', () => {
   const tsc = path.join(ROOT, 'node_modules', '.bin', 'tsc')
   const result = spawnSync(tsc, ['-p', 'tsconfig.json'], { cwd: dir, encoding: 'utf8' })
   expect(`${result.stdout}${result.stderr}`).toBe('')
   expect(result.status).toBe(0)
+})
+
+test('a package can export functions that wrap the definition helpers, with type declarations', () => {
+  const source = `import { define, defineWithTypes, lazyWithTypes } from '@gunshi/definition'
+
+export type Params = { extensions: { logger: { log: (message: string) => void } } }
+
+const traced = <P extends unknown[], R>(fn: (...args: P) => R) => (...args: P): R => fn(...args)
+
+export const tracedDefine = traced(define)
+export const defineCommand = traced(defineWithTypes<Params>())
+export const lazyCommand = traced(lazyWithTypes<Params>())
+`
+  expect(checkDeclarations('wrapped-helpers', source)).toBe('')
 })
 
 test('an error of a key that an argument does not have names the key, and the key to use instead', () => {

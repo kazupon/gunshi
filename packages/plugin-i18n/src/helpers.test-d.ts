@@ -10,7 +10,7 @@ import { cli, define, lazy } from 'gunshi'
 import { expectTypeOf, test } from 'vite-plus/test'
 import { defineI18n, defineI18nWithTypes, withI18nResource } from './helpers.ts'
 
-import type { SubCommandable } from 'gunshi'
+import type { Args, SubCommandable } from 'gunshi'
 
 const run = () => {}
 const resource = async () => ({ description: 'Deploy the app' })
@@ -39,6 +39,19 @@ test('defineI18n and defineI18nWithTypes reject the keys that an argument does n
   const value = pick()
   // @ts-expect-error `require`, in one member of a union of schemas
   defineI18n({ name: 'add', args: { value }, resource, run })
+})
+
+test('withI18nResource rejects a command that is not an object', () => {
+  // @ts-expect-error the name alone is not a command
+  withI18nResource('deploy', resource)
+})
+
+test('defineI18n takes arguments typed as any, and a definition with type parameters (#1055)', () => {
+  defineI18n<any>({ name: 'add', args: { store: { type: 'string' } }, resource, run })
+  const translated = <D extends { name: string }>(definition: D) => defineI18n(definition)
+  expectTypeOf(translated({ name: 'add' }).name).toEqualTypeOf<string>()
+  const withArgs = <A extends Args>(args: A) => defineI18n({ name: 'add', args, resource, run })
+  withArgs({ store: { type: 'string' } })
 })
 
 test('defineI18n and defineI18nWithTypes take the keys of an argument', () => {
