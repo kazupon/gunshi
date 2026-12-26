@@ -1,5 +1,4 @@
-// NOTE: Uncomment below when enabling the release banner
-// import { readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -101,8 +100,10 @@ export default defineConfig(
       },
 
       head: [
-        ['meta', { name: 'theme-color', content: '#468c56' }],
-        ['link', { rel: 'icon', type: 'image/x-icon', href: '/favicon.png' }],
+        ['meta', { name: 'theme-color', content: '#1f9a55' }],
+        ['link', { rel: 'icon', href: '/favicon.ico', sizes: '48x48' }],
+        ['link', { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
+        ['link', { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' }],
         ['meta', { property: 'og:type', content: 'website' }],
         ['meta', { property: 'og:locale', content: 'en' }],
         [
@@ -114,14 +115,13 @@ export default defineConfig(
         ],
         ['meta', { property: 'og:image', content: 'https://gunshi.dev/og-image.png' }],
         ['meta', { property: 'og:site_name', content: 'Gunshi' }],
-        ['meta', { property: 'og:url', content: 'https://gunshi.dev/' }]
-        // NOTE: Uncomment below to show a release banner
-        // ['script', {}, readFileSync(path.resolve(__dirname, './banner.js'), 'utf8')]
+        ['meta', { property: 'og:url', content: 'https://gunshi.dev/' }],
+        ['script', {}, readFileSync(path.resolve(__dirname, './banner.js'), 'utf8')]
       ],
 
       themeConfig: {
         // https://vitepress.dev/reference/default-theme-config
-        logo: '/symbol.png',
+        logo: '/symbol.svg',
 
         nav: [
           { text: 'Home', link: '/' },
@@ -131,6 +131,10 @@ export default defineConfig(
           {
             text: `v${pkgJson.version}`,
             items: [
+              {
+                text: 'v1.0 Release Notes',
+                link: '/release/v1.0'
+              },
               {
                 text: 'v0.27 Release Notes',
                 link: '/release/v0.27'
