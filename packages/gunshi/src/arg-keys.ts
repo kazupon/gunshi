@@ -46,8 +46,8 @@ type ArgKeyHints = {
  *
  * @internal
  */
-type UnknownArgKeyMessage<P> =
-  `'${P & string}' is not a key of an argument${P extends keyof ArgKeyHints ? `: use '${ArgKeyHints[P]}'` : ''}`
+type UnknownArgKeyMessage<P extends string> =
+  `'${P}' is not a key of an argument${P extends keyof ArgKeyHints ? `: use '${ArgKeyHints[P]}'` : ''}`
 
 /**
  * The keys of all the members of a union of schemas, such as a schema typed as
@@ -62,9 +62,12 @@ type KeysOfEach<S> = 0 extends 1 & S ? never : S extends unknown ? keyof S : nev
  * The keys of a schema that {@link ArgSchema} does not have. The marks of Gunshi, such as the one of `jsonArgs`, are
  * keys that start with `~gunshi.`.
  *
+ * NOTE(kazupon): they are strings here, and not `P & string` in the message: TypeScript writes that as `P` in the type
+ * declarations of a package that wraps `define`, and `P` alone does not fit a message there.
+ *
  * @internal
  */
-type ExtraArgKeys<S> = Exclude<KeysOfEach<S>, keyof ArgSchema | `~gunshi.${string}`>
+type ExtraArgKeys<S> = Exclude<KeysOfEach<S> & string, keyof ArgSchema | `~gunshi.${string}`>
 
 /**
  * The keys of each argument that {@link ArgSchema} does not have, mapped to a type that names the key

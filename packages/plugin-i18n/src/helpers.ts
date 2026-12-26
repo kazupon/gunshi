@@ -55,8 +55,8 @@ type ArgKeyHints = {
  *
  * @internal
  */
-type UnknownArgKeyMessage<P> =
-  `'${P & string}' is not a key of an argument${P extends keyof ArgKeyHints ? `: use '${ArgKeyHints[P]}'` : ''}`
+type UnknownArgKeyMessage<P extends string> =
+  `'${P}' is not a key of an argument${P extends keyof ArgKeyHints ? `: use '${ArgKeyHints[P]}'` : ''}`
 
 /**
  * The keys of all the members of a union of schemas: `keyof` of a union has only the keys that every member has. See
@@ -71,7 +71,7 @@ type KeysOfEach<S> = 0 extends 1 & S ? never : S extends unknown ? keyof S : nev
  *
  * @internal
  */
-type ExtraArgKeys<S> = Exclude<KeysOfEach<S>, keyof ArgSchema | `~gunshi.${string}`>
+type ExtraArgKeys<S> = Exclude<KeysOfEach<S> & string, keyof ArgSchema | `~gunshi.${string}`>
 
 /**
  * The keys of each argument that `ArgSchema` does not have, mapped to a type that names the key, so that the error
@@ -168,7 +168,7 @@ export function defineI18n<
       'resource' | 'args'
     > & {
       resource?: CommandResourceFetcher<{ args: A; extensions: ExtractExtensions<G> }>
-    } & UnknownKeys<C, I18nCommand<{ args: A; extensions: ExtractExtensions<G> }>> & {
+    } & UnknownKeys<C, I18nCommand> & {
       args?: UnknownArgKeys<A>
     }
 ): I18nCommandDefinitionResult<{ args: A; extensions: ExtractExtensions<G> }, C>
@@ -200,7 +200,7 @@ type DefineI18nWithTypesReturn<
       'resource' | 'args'
     > & {
       resource?: CommandResourceFetcher<{ args: A; extensions: DefaultExtensions }>
-    } & UnknownKeys<C, I18nCommand<{ args: A; extensions: DefaultExtensions }>> & {
+    } & UnknownKeys<C, I18nCommand> & {
       args?: UnknownArgKeys<A>
     }
 ) => I18nCommandDefinitionResult<{ args: A; extensions: DefaultExtensions }, C>
@@ -259,7 +259,7 @@ export function defineI18nWithTypes<G extends GunshiParamsConstraint>(): DefineI
         'resource' | 'args'
       > & {
         resource?: CommandResourceFetcher<{ args: A; extensions: DefaultExtensions }>
-      } & UnknownKeys<C, I18nCommand<{ args: A; extensions: DefaultExtensions }>> & {
+      } & UnknownKeys<C, I18nCommand> & {
         args?: UnknownArgKeys<A>
       }
   ): I18nCommandDefinitionResult<{ args: A; extensions: DefaultExtensions }, C> => {
@@ -304,7 +304,7 @@ export function withI18nResource<
 >(
   // NOTE(kazupon): the command may be a `SubCommandable` (#862), so its keys, such as `commandName`,
   // are known too
-  command: C & UnknownKeys<C, I18nCommand<G> & SubCommandable>,
+  command: C & UnknownKeys<C, I18nCommand & SubCommandable>,
   resource: CommandResourceFetcher<G>
 ): WithI18nResourceResult<G, C> {
   /**

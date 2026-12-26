@@ -98,9 +98,7 @@ type CommandDefinition<
   A extends Args,
   E extends ExtendContext,
   C extends Partial<Command<{ args: A; extensions: E }>>
-> = C &
-  Command<{ args: A; extensions: E }> &
-  UnknownKeys<C, Command<{ args: A; extensions: E }>> & { args?: UnknownArgKeys<A> }
+> = C & Command<{ args: A; extensions: E }> & UnknownKeys<C, Command> & { args?: UnknownArgKeys<A> }
 
 /**
  * The keys of a definition that the shape does not have, mapped to `never`
@@ -109,7 +107,9 @@ type CommandDefinition<
  * their result. A type parameter that is inferred from an object literal takes in every key of the
  * literal, and TypeScript checks no excess property against it, so a typo such as `subcommands`
  * would type-check and be ignored at run time (#871). Mapping the keys that the shape does not have
- * to `never` reports each of them at the key.
+ * to `never` reports each of them at the key. `Shape` is `Command`, and not `Command<G>`, which has
+ * the same keys: TypeScript can leave the name `G` in the type declarations of a package that wraps a
+ * helper, where nothing has this name.
  *
  * @internal
  */
@@ -136,7 +136,7 @@ type UnknownArgKeysOf<D extends { args?: unknown }> =
  *
  * @internal
  */
-type LazyDefinitionShape<G extends GunshiParamsConstraint> = Command<G> & { resource?: unknown }
+type LazyDefinitionShape = Command & { resource?: unknown }
 
 /**
  * A definition of a lazy command without `run`: the `run` that a definition has is mapped to `never`
@@ -368,10 +368,7 @@ export function lazy<
     | LoadedCommand<{ args: D['args']; extensions: {} }>
     | LoadedRunner<{ args: D['args']; extensions: {} }>
   >,
-  definition: D &
-    UnknownKeys<D, LazyDefinitionShape<{ args: D['args']; extensions: {} }>> &
-    UnknownArgKeysOf<D> &
-    WithoutRun<D>
+  definition: D & UnknownKeys<D, LazyDefinitionShape> & UnknownArgKeysOf<D> & WithoutRun<D>
 ): LazyCommand<{ args: D['args']; extensions: {} }, NoInferParams<D>>
 
 /**
@@ -390,7 +387,7 @@ export function lazy<
   D extends Partial<Command<G>> = Omit<Partial<Command<G>>, 'run'>
 >(
   loader: CommandLoader<G>,
-  definition?: D & UnknownKeys<D, LazyDefinitionShape<G>> & UnknownArgKeysOf<D> & WithoutRun<D>
+  definition?: D & UnknownKeys<D, LazyDefinitionShape> & UnknownArgKeysOf<D> & WithoutRun<D>
 ): LazyCommand<G, D>
 
 /**
@@ -476,7 +473,7 @@ type LazyWithTypesReturn<FullG extends GunshiParamsConstraint> = <
   D extends Partial<Command<FullG>> = {}
 >(
   loader: CommandLoader<FullG>,
-  definition?: D & UnknownKeys<D, LazyDefinitionShape<FullG>> & UnknownArgKeysOf<D> & WithoutRun<D>
+  definition?: D & UnknownKeys<D, LazyDefinitionShape> & UnknownArgKeysOf<D> & WithoutRun<D>
 ) => LazyCommand<FullG, D>
 
 /**
