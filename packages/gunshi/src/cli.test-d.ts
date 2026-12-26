@@ -10,6 +10,7 @@ import { integer, multiple, string, withDefault } from './combinators.ts'
 import { define, defineWithTypes, jsonArgs, lazy, lazyWithTypes } from './definition.ts'
 import { generate } from './generator.ts'
 
+import type { GenerateOptions } from './generator.ts'
 import type { Args, Command, CommandContext, CommandRunner, SubCommandable } from './types.ts'
 
 test('cli() with define() should preserve type inference', async () => {
@@ -395,6 +396,24 @@ describe('an object given to generate() as the command (#931)', () => {
       run: ctx => ctx.log(ctx.values.app)
     })
     await Promise.all([list, deploy].map(command => generate(null, command)))
+  })
+
+  test('generate() takes any command with the parameters of its options', async () => {
+    type Params = { args: { app: { type: 'string'; required: true } }; extensions: {} }
+    const commands: Record<string, SubCommandable> = { list: define({ name: 'list', run }) }
+    const options: GenerateOptions<Params> = {
+      onBeforeCommand: ctx => ctx.log(ctx.values.app)
+    }
+    await generate(null, commands.list, options)
+    await generate<Params>(null, commands.list, options)
+    await generate<Params>(null, commands.list)
+    const show = define({
+      name: 'show',
+      args: { id: { type: 'number', required: true } },
+      run: ctx => ctx.log(String(ctx.values.id))
+    })
+    // @ts-expect-error the options are for a command with `app`
+    await generate(null, show, options)
   })
 
   test('generate() rejects an object that is not a command', async () => {
