@@ -17,7 +17,7 @@ import { plugin } from './plugin/core.ts'
 import type { Command, SubCommandable } from './types.ts'
 
 describe('the parser combinators', () => {
-  test('merge, extend and args keep the mark of jsonArgs', () => {
+  test('merge, extend and args take jsonArgs', () => {
     const merged = merge(jsonArgs, args({ limit: withDefault(integer(), 20) }))
     define({
       name: 'list',
@@ -28,18 +28,12 @@ describe('the parser combinators', () => {
         return { projects: [] }
       }
     })
-    // @ts-expect-error a command that supports --json returns its result
-    define({ name: 'list', args: merged, run: () => {} })
 
     const extended = extend(jsonArgs, { limit: withDefault(integer(), 20) })
     define({ name: 'list', args: extended, run: () => ({ projects: [] }) })
-    // @ts-expect-error a command that supports --json returns its result
-    define({ name: 'list', args: extended, run: () => {} })
 
     const wrapped = args({ ...jsonArgs, limit: withDefault(integer(), 20) })
     define({ name: 'list', args: wrapped, run: () => ({ projects: [] }) })
-    // @ts-expect-error a command that supports --json returns its result
-    define({ name: 'list', args: wrapped, run: () => {} })
   })
 })
 
@@ -64,11 +58,8 @@ describe('the collections of commands', () => {
     expectTypeOf(array).not.toBeAny()
   })
 
-  test('Command without type arguments does not take a command that spreads jsonArgs', () => {
-    const plain: Command[] = [deploy]
-    expectTypeOf(plain).not.toBeAny()
-    // @ts-expect-error collect them with SubCommandable
-    const commands: Command[] = [list, deploy]
+  test('Command without type arguments takes them too', () => {
+    const commands: Command[] = [list, deploy, show]
     expectTypeOf(commands).not.toBeAny()
   })
 
@@ -114,16 +105,5 @@ describe('the forms of lazy', () => {
     lazy(async () => async () => ({ project: 'acme' }), { name: 'show', args: { ...jsonArgs } })
     lazy(() => show, { name: 'show', args: { ...jsonArgs } })
     lazy(async () => show, { name: 'show', args: { ...jsonArgs } })
-  })
-
-  test('a definition without jsonArgs does not take a command that spreads it', () => {
-    // @ts-expect-error the definition spreads jsonArgs too
-    lazy(() => show, { name: 'show' })
-    // @ts-expect-error the definition spreads jsonArgs too
-    lazy(async () => show, { name: 'show' })
-    // @ts-expect-error the definition spreads jsonArgs too
-    lazy(() => show)
-    // @ts-expect-error the definition spreads jsonArgs too
-    lazy(async () => show)
   })
 })

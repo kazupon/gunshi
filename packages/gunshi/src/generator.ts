@@ -45,6 +45,31 @@ export type GenerateOptions<G extends GunshiParamsConstraint = DefaultGunshiPara
  */
 export async function generate<G extends GunshiParamsConstraint = DefaultGunshiParams>(
   command: string | string[] | null,
+  entry: Command<G> | LazyCommand<G>,
+  options?: GenerateOptions<G>
+): Promise<string>
+
+/**
+ * Generate the command usage.
+ *
+ * This overload takes any command, such as one of another package or one of several commands, as the last overload of
+ * `cli()` does.
+ *
+ * @typeParam G - A type extending {@linkcode GunshiParams} to specify the shape of command parameters.
+ *
+ * @param command - usage generate command, if you want to generate the usage of the default command where there are target commands and sub-commands, specify `null`.
+ * @param entry - A {@linkcode Command | entry command} or a {@linkcode LazyCommand | lazy command}
+ * @param options - A {@linkcode GenerateOptions | cli options}
+ * @returns A rendered usage.
+ */
+export async function generate<G extends GunshiParamsConstraint = DefaultGunshiParams>(
+  command: string | string[] | null,
+  entry: Command<G> | LazyCommand<G> | EntryCommandable,
+  options?: GenerateOptions<G>
+): Promise<string>
+
+export async function generate<G extends GunshiParamsConstraint = DefaultGunshiParams>(
+  command: string | string[] | null,
   entry: Command<G> | LazyCommand<G> | EntryCommandable,
   options: GenerateOptions<G> = {}
 ): Promise<string> {

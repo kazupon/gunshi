@@ -3,7 +3,6 @@
  * @license MIT
  */
 
-import type { JSON_ARG } from './constants.ts'
 import type { ArgExplicitlyProvided, ArgSchema, ArgToken, Args, ArgValues } from 'args-tokens'
 import type { Plugin } from './plugin/core.ts'
 
@@ -1024,7 +1023,7 @@ export type CommandExamplesFetcher<G extends GunshiParamsConstraint = DefaultGun
  */
 export type CommandRunner<G extends GunshiParamsConstraint = DefaultGunshiParams> = (
   ctx: Readonly<CommandContext<G>>
-) => CommandRunnerResult<G>
+) => CommandRunnerResult
 
 /**
  * The result of a command that supports `--json`: an object keyed by a noun, such as
@@ -1034,33 +1033,15 @@ export type CommandRunner<G extends GunshiParamsConstraint = DefaultGunshiParams
 export type JsonResult = Record<string, unknown>
 
 /**
- * Whether the arguments have the `json` of `jsonArgs`.
- *
- * @typeParam A - The arguments of a command
- */
-export type HasJsonArgs<A> = [A] extends [{ readonly json: { readonly [JSON_ARG]: true } }]
-  ? true
-  : false
-
-/**
  * What the runner of a command returns: its result for a command that spreads `jsonArgs`, otherwise a string or
  * nothing.
  *
- * @typeParam G - A type extending {@linkcode GunshiParams}
+ * NOTE(kazupon): the type does not tell which of them is right for the command. If it depended on the arguments, a
+ * function that TypeScript reads before it infers them, such as `() => load().then(() => {})`, would keep the result of
+ * another command in its type, and the command would be rejected (#1050). A command that spreads `jsonArgs` and returns
+ * no object fails with `invalid_result` when it runs with `--json`.
  */
-export type CommandRunnerResult<G extends GunshiParamsConstraint = DefaultGunshiParams> =
-  IsAnyArgs<ExtractArgs<G>> extends true
-    ? Awaitable<string | void | JsonResult>
-    : HasJsonArgs<ExtractArgs<G>> extends true
-      ? Awaitable<JsonResult>
-      : Awaitable<string | void>
-
-/**
- * Whether the arguments are `any`, as in `CommandRunner<any>`. Then a runner may return anything it could before.
- *
- * @internal
- */
-type IsAnyArgs<A> = 0 extends 1 & A ? true : false
+export type CommandRunnerResult = Awaitable<string | void | JsonResult>
 
 /**
  * Command loader.

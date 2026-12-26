@@ -23,19 +23,22 @@ describe('a command that spreads jsonArgs', () => {
     define({ name: 'show', args: { ...jsonArgs }, run: () => ({ project }) })
   })
 
-  test('must return its result', () => {
-    // @ts-expect-error a command that supports --json returns its result
-    define({ name: 'list', args: { ...jsonArgs }, run: async () => {} })
+  test('may return it with --json only', () => {
+    define({
+      name: 'show',
+      args: { ...jsonArgs },
+      run: ctx => {
+        if (ctx.values.json) {
+          return { project }
+        }
+        ctx.log(project.name)
+      }
+    })
   })
 
   test('cannot return an array', () => {
     // @ts-expect-error the result is an object keyed by a noun
     define({ name: 'list', args: { ...jsonArgs }, run: async () => fetchProjects() })
-  })
-
-  test('cannot return a string', () => {
-    // @ts-expect-error the result is not a string
-    define({ name: 'list', args: { ...jsonArgs }, run: () => JSON.stringify({ a: 1 }) })
   })
 
   test('cannot return a value of an interface type as it is', () => {
@@ -50,14 +53,11 @@ describe('a command without jsonArgs', () => {
     define({ name: 'b', args: { limit: { type: 'number' } }, run: () => {} })
   })
 
-  test('cannot return an object', () => {
-    // @ts-expect-error only a command that spreads jsonArgs returns a result
-    define({ name: 'c', args: { limit: { type: 'number' } }, run: () => ({ project }) })
-  })
-
-  test('cannot return an object with a json of its own', () => {
-    // @ts-expect-error its own json has no mark
-    define({ name: 'own', args: { json: { type: 'boolean' } }, run: () => ({ a: 1 }) })
+  test('cannot return a number or an array', () => {
+    // @ts-expect-error the result is not a number
+    define({ name: 'c', run: () => 1 })
+    // @ts-expect-error the result is not an array
+    define({ name: 'd', args: { limit: { type: 'number' } }, run: async () => fetchProjects() })
   })
 })
 
@@ -69,14 +69,10 @@ describe('the other ways to define a command', () => {
       args: { ...jsonArgs },
       run: ctx => ({ greeting: ctx.extensions['x:ext'].hello() })
     })
-    // @ts-expect-error a command that supports --json returns its result
-    defineCommand({ name: 'list', args: { ...jsonArgs }, run: () => {} })
   })
 
   test('lazy', () => {
     lazy(() => async () => ({ projects: [] as Project[] }), { name: 'list', args: { ...jsonArgs } })
-    // @ts-expect-error a command that supports --json returns its result
-    lazy(() => async () => {}, { name: 'list', args: { ...jsonArgs } })
   })
 
   test('lazyWithTypes', () => {
@@ -85,8 +81,6 @@ describe('the other ways to define a command', () => {
       name: 'list',
       args: { ...jsonArgs }
     })
-    // @ts-expect-error a command that supports --json returns its result
-    lazyCommand(() => async () => {}, { name: 'list', args: { ...jsonArgs } })
   })
 
   test('the Command type', () => {
@@ -96,10 +90,6 @@ describe('the other ways to define a command', () => {
       run: () => ({ ok: true })
     }
     expectTypeOf(command).not.toBeAny()
-    // the whole command on one line: tsc and tsgo report the error on different lines of it
-    // @ts-expect-error a command that supports --json returns its result
-    const broken: Command<{ args: typeof jsonArgs }> = { args: jsonArgs, run: () => 'text' }
-    expectTypeOf(broken).not.toBeAny()
   })
 })
 

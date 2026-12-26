@@ -116,7 +116,7 @@ This advanced approach is particularly useful when you want to reuse argument de
 
 ### The Return Type of `run`
 
-What `run` may return depends on the arguments. A command that spreads `jsonArgs` returns its result as an object (`JsonResult`), which Gunshi prints as JSON with `--json`. Any other command returns a string, which `cli()` returns, or nothing:
+`run` returns nothing, a string, which `cli()` returns, or an object, which Gunshi prints as JSON with `--json` when the command spreads `jsonArgs`. The type is `CommandRunnerResult`:
 
 ```ts
 import { define, jsonArgs } from 'gunshi'
@@ -124,22 +124,21 @@ import { define, jsonArgs } from 'gunshi'
 const list = define({
   name: 'list',
   args: { ...jsonArgs },
-  // an object keyed by a noun: returning nothing, a string or an array is a type error
+  // an object keyed by a noun: returning an array or a number is a type error
   run: () => ({ projects: ['acme'] })
 })
 
 const greet = define({
   name: 'greet',
-  // a string or nothing: returning an object is a type error
   run: () => 'Hello!'
 })
 ```
 
-The type of the result is `CommandRunnerResult`. For the type errors and how to fix them, see [JSON Output](../essentials/json-output.md#type-errors).
+The type is the same for every command, so it does not check that a command which spreads `jsonArgs` returns an object. See [JSON Output](../essentials/json-output.md#type-errors).
 
 ### Collecting Commands
 
-To collect commands into an object, a `Map` or an array, type it with `SubCommandable`, the type that the `subCommands` of `cli()` takes. `Command` without type arguments does not take a command that spreads `jsonArgs`, since its arguments are not known:
+To collect commands into an object, a `Map` or an array, type it with `SubCommandable`, the type that the `subCommands` of `cli()` takes:
 
 ```ts
 import type { Command, SubCommandable } from 'gunshi'
