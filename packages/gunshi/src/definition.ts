@@ -37,7 +37,7 @@
  * @license MIT
  */
 
-import type { UnknownArgKeys } from './arg-keys.ts'
+import type { ErrorIf, UnknownArgKeys } from './arg-keys.ts'
 import type { NoInferParams } from './cli/entry-types.ts'
 import type {
   Args,
@@ -113,14 +113,22 @@ type CommandDefinition<
  *
  * @internal
  */
-type UnknownKeys<D, Shape> = { [K in Exclude<keyof D, keyof Shape>]?: never }
+type UnknownKeys<D, Shape> = ErrorIf<
+  Exclude<keyof D, keyof Shape>,
+  { [K in Exclude<keyof D, keyof Shape>]?: never }
+>
 
 /**
- * The unknown keys of the arguments of a definition, if it has arguments
+ * The unknown keys of the arguments of a definition, and `unknown` when there are none
+ *
+ * NOTE(kazupon): `{ args?: unknown }` is not enough when there are none. TypeScript first looks at a definition without
+ * the functions that it reads later, such as `examples: ctx => …`, and this type can be all that it expects then, as in
+ * `lazyWithTypes`. `{ name: 'build' }` has nothing in common with `{ args?: unknown }`, and would be an error.
  *
  * @internal
  */
-type UnknownArgKeysOf<D> = D extends { args?: infer A } ? { args?: UnknownArgKeys<A> } : unknown
+type UnknownArgKeysOf<D extends { args?: unknown }> =
+  unknown extends UnknownArgKeys<D['args']> ? unknown : { args?: UnknownArgKeys<D['args']> }
 
 /**
  * The shape of the definition of a lazy command: a command, and the `resource` of the i18n plugin,
@@ -141,7 +149,7 @@ type LazyDefinitionShape<G extends GunshiParamsConstraint> = Command<G> & { reso
  *
  * @internal
  */
-type WithoutRun<D> = { [K in D extends { run: unknown } ? 'run' : never]: never }
+type WithoutRun<D> = ErrorIf<D extends { run: unknown } ? 'run' : never, { run: never }>
 
 /**
  * Define a {@link Command | command}.

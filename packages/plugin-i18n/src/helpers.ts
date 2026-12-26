@@ -18,12 +18,23 @@ import type {
 import type { CommandResourceFetcher, I18nCommand } from './types.ts'
 
 /**
+ * `Errors` when a definition has `Keys`, the keys that are wrong in it, and `unknown` when it has none. A copy of
+ * `ErrorIf` of `gunshi` (`packages/gunshi/src/arg-keys.ts`), which says why it is written so: change both.
+ *
+ * @internal
+ */
+type ErrorIf<Keys, Errors> = ([Keys] extends [never] ? false : true) extends true ? Errors : unknown
+
+/**
  * The keys of a definition that an i18n command does not have, mapped to `never`, so that a typo such
  * as `subcommands` is reported at the key (#871). See `UnknownKeys` of `gunshi/definition`.
  *
  * @internal
  */
-type UnknownKeys<D, Shape> = { [K in Exclude<keyof D, keyof Shape>]: never }
+type UnknownKeys<D, Shape> = ErrorIf<
+  Exclude<keyof D, keyof Shape>,
+  { [K in Exclude<keyof D, keyof Shape>]: never }
+>
 
 /**
  * The keys that people write in an argument, from another library or by a typo, with the key of Gunshi to use
@@ -53,7 +64,14 @@ type UnknownArgKeyMessage<P> =
  *
  * @internal
  */
-type KeysOfEach<S> = S extends unknown ? keyof S : never
+type KeysOfEach<S> = 0 extends 1 & S ? never : S extends unknown ? keyof S : never
+
+/**
+ * The keys of a schema that `ArgSchema` does not have. See `ExtraArgKeys` of `gunshi`.
+ *
+ * @internal
+ */
+type ExtraArgKeys<S> = Exclude<KeysOfEach<S>, keyof ArgSchema | `~gunshi.${string}`>
 
 /**
  * The keys of each argument that `ArgSchema` does not have, mapped to a type that names the key, so that the error
@@ -61,13 +79,10 @@ type KeysOfEach<S> = S extends unknown ? keyof S : never
  *
  * @internal
  */
-type UnknownArgKeys<A> = {
-  [K in keyof A]: {
-    [P in Exclude<KeysOfEach<A[K]>, keyof ArgSchema | `~gunshi.${string}`>]: {
-      [M in UnknownArgKeyMessage<P>]: never
-    }
-  }
-}
+type UnknownArgKeys<A> = ErrorIf<
+  A extends unknown ? { [K in keyof A]: ExtraArgKeys<A[K]> }[keyof A] : never,
+  { [K in keyof A]: { [P in ExtraArgKeys<A[K]>]: { [M in UnknownArgKeyMessage<P>]: never } } }
+>
 
 /**
  * The result type of the {@linkcode defineI18n} function

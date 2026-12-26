@@ -6,6 +6,25 @@
 import type { ArgSchema } from './types.ts'
 
 /**
+ * `Errors` when a definition has `Keys`, the keys that are wrong in it, and `unknown` when it has none
+ *
+ * NOTE(kazupon): it is written so for two checks of TypeScript.
+ *
+ * - Without `Keys` it is `unknown`, and not a mapped type without keys, as `Errors` would be. An intersection with
+ *   such a type turns off the check that reports a value that has nothing in common with a command, such as
+ *   `define('build')`.
+ * - `Errors` is the true branch. In a function with type parameters, such as
+ *   `<C extends Command>(command: C) => define(command)`, the keys are not known yet, and TypeScript asks the value to
+ *   fit both branches. It leaves out the true branch when a type that fits any other type, `never` too, does not take
+ *   it: such a type has no `Keys` here, so the value does not have to fit `Errors` (#1055).
+ *
+ * @internal
+ */
+export type ErrorIf<Keys, Errors> = ([Keys] extends [never] ? false : true) extends true
+  ? Errors
+  : unknown
+
+/**
  * The keys that people write in an argument, from another library or by a typo, with the key of Gunshi to use
  * instead
  *
@@ -33,11 +52,19 @@ type UnknownArgKeyMessage<P> =
 /**
  * The keys of all the members of a union of schemas, such as a schema typed as
  * `{ type: 'string'; require: true } | { type: 'number' }`: `keyof` of a union has only the keys that every member
- * has
+ * has. A schema typed as `any` has none, because its keys are not known.
  *
  * @internal
  */
-type KeysOfEach<S> = S extends unknown ? keyof S : never
+type KeysOfEach<S> = 0 extends 1 & S ? never : S extends unknown ? keyof S : never
+
+/**
+ * The keys of a schema that {@link ArgSchema} does not have. The marks of Gunshi, such as the one of `jsonArgs`, are
+ * keys that start with `~gunshi.`.
+ *
+ * @internal
+ */
+type ExtraArgKeys<S> = Exclude<KeysOfEach<S>, keyof ArgSchema | `~gunshi.${string}`>
 
 /**
  * The keys of each argument that {@link ArgSchema} does not have, mapped to a type that names the key
@@ -47,14 +74,10 @@ type KeysOfEach<S> = S extends unknown ? keyof S : never
  * fit the type, so the error is reported at the key, and says which key an argument does not have, and the key to
  * use instead for the keys of {@link ArgKeyHints}:
  * `Type 'true' is not assignable to type 'boolean & { "'require' is not a key of an argument: use 'required'": never; }'`.
- * The marks of Gunshi, such as the one of `jsonArgs`, are keys that start with `~gunshi.`.
  *
  * @internal
  */
-export type UnknownArgKeys<A> = {
-  [K in keyof A]: {
-    [P in Exclude<KeysOfEach<A[K]>, keyof ArgSchema | `~gunshi.${string}`>]: {
-      [M in UnknownArgKeyMessage<P>]: never
-    }
-  }
-}
+export type UnknownArgKeys<A> = ErrorIf<
+  A extends unknown ? { [K in keyof A]: ExtraArgKeys<A[K]> }[keyof A] : never,
+  { [K in keyof A]: { [P in ExtraArgKeys<A[K]>]: { [M in UnknownArgKeyMessage<P>]: never } } }
+>
