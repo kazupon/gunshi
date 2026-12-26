@@ -437,25 +437,16 @@ defineI18n({ name: 'a', args: { s: { type: 'string', alias: 's' } }, resource, r
 `
 
 /**
- * A package that gives all its commands the same extensions, and exports the functions for it with its type
- * declarations. The declarations name the types of the functions, so an entry has to export them
+ * The helpers that return a function, for each entry that has them. A package calls them with the extensions of its
+ * plugins, and exports the functions with its type declarations. The declarations name the types of the functions, so
+ * the entry has to export them
  */
-const WITH_TYPES_EXPORTS = `import { defineWithTypes, lazyWithTypes } from 'gunshi'
-import * as definition from 'gunshi/definition'
-import * as packageOfDefinition from '@gunshi/definition'
-import { defineI18nWithTypes } from '@gunshi/plugin-i18n'
-
-export type Params = { extensions: { logger: { log: (message: string) => void } } }
-
-export const defineCommand = defineWithTypes<Params>()
-export const lazyCommand = lazyWithTypes<Params>()
-export const defineFromEntry = definition.defineWithTypes<Params>()
-export const lazyFromEntry = definition.lazyWithTypes<Params>()
-export const defineFromPackage = packageOfDefinition.defineWithTypes<Params>()
-export const lazyFromPackage = packageOfDefinition.lazyWithTypes<Params>()
-export const defineTranslated = defineI18nWithTypes<Params>()
-export const greet = defineCommand({ name: 'greet', run: ctx => ctx.extensions.logger.log('hello') })
-`
+const WITH_TYPES_HELPERS: [entry: string, helpers: string[]][] = [
+  ['gunshi', ['defineWithTypes', 'lazyWithTypes']],
+  ['gunshi/definition', ['defineWithTypes', 'lazyWithTypes']],
+  ['@gunshi/definition', ['defineWithTypes', 'lazyWithTypes']],
+  ['@gunshi/plugin-i18n', ['defineI18nWithTypes']]
+]
 
 let dir = ''
 
@@ -470,7 +461,12 @@ beforeAll(() => {
   for (const [specifier, name] of Object.entries(PACKAGES)) {
     symlinkSync(path.join(ROOT, 'packages', name), path.join(dir, 'node_modules', specifier))
   }
-  writeFileSync(path.join(dir, 'package.json'), '{ "type": "module" }\n')
+  // the packages are links: TypeScript 7.1 names a linked package in the declarations only when it is a dependency
+  const dependencies = Object.fromEntries(Object.keys(PACKAGES).map(name => [name, '*']))
+  writeFileSync(
+    path.join(dir, 'package.json'),
+    `${JSON.stringify({ type: 'module', dependencies })}\n`
+  )
   writeFileSync(
     path.join(dir, 'tsconfig.json'),
     `${JSON.stringify({
@@ -496,6 +492,33 @@ afterAll(() => {
     rmSync(dir, { recursive: true, force: true })
   }
 })
+
+/**
+ * Build the type declarations of a package, and type-check them: TypeScript can write ones that are not valid, without
+ * an error
+ *
+ * @param name - The name of the directory of the package
+ * @param source - The source of the package
+ * @returns The errors that TypeScript reports, or an empty string
+ */
+function checkDeclarations(name: string, source: string): string {
+  const library = path.join(dir, name)
+  mkdirSync(library)
+  writeFileSync(path.join(library, 'commands.ts'), source)
+  const emit = { noEmit: false, declaration: true, emitDeclarationOnly: true, outDir: 'types' }
+  const configs = [{ compilerOptions: emit, include: ['commands.ts'] }, { include: ['types'] }]
+  const tsc = path.join(ROOT, 'node_modules', '.bin', 'tsc')
+  let errors = ''
+  for (const config of configs) {
+    writeFileSync(
+      path.join(library, 'tsconfig.json'),
+      `${JSON.stringify({ extends: '../tsconfig.json', ...config })}\n`
+    )
+    const result = spawnSync(tsc, ['-p', 'tsconfig.json'], { cwd: library, encoding: 'utf8' })
+    errors += `${result.stdout}${result.stderr}`
+  }
+  return errors
+}
 
 test('the programs type-check against the built declarations of the packages', () => {
   const tsc = path.join(ROOT, 'node_modules', '.bin', 'tsc')
@@ -536,17 +559,17 @@ test('an error of a key that an argument does not have names the key, and the ke
   expect(result.status).not.toBe(0)
 })
 
-test('the functions of defineWithTypes and lazyWithTypes can be exported with type declarations', () => {
-  const library = path.join(dir, 'with-types-exports')
-  mkdirSync(library)
-  writeFileSync(path.join(library, 'commands.ts'), WITH_TYPES_EXPORTS)
-  const compilerOptions = { noEmit: false, declaration: true, emitDeclarationOnly: true }
-  writeFileSync(
-    path.join(library, 'tsconfig.json'),
-    `${JSON.stringify({ extends: '../tsconfig.json', compilerOptions, include: ['*.ts'] })}\n`
-  )
-  const tsc = path.join(ROOT, 'node_modules', '.bin', 'tsc')
-  const result = spawnSync(tsc, ['-p', 'tsconfig.json'], { cwd: library, encoding: 'utf8' })
-  expect(`${result.stdout}${result.stderr}`).toBe('')
-  expect(result.status).toBe(0)
-})
+// one package for each entry: with two in one program, TypeScript takes a name that one lacks from the other
+test.each(WITH_TYPES_HELPERS)(
+  'a package can export the functions that the WithTypes helpers of %s return, with type declarations',
+  (entry, helpers) => {
+    const exported = helpers.map(helper => `export const ${helper}Params = ${helper}<Params>()`)
+    const source = `import { ${helpers.join(', ')} } from '${entry}'
+
+export type Params = { extensions: { logger: { log: (message: string) => void } } }
+
+${exported.join('\n')}
+`
+    expect(checkDeclarations(`functions-of-${entry.replaceAll('/', '-')}`, source)).toBe('')
+  }
+)

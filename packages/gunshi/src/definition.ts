@@ -195,8 +195,8 @@ export function define(definition: any): any {
  * Return type for defineWithTypes
  *
  * NOTE(kazupon): the entries export it for the packages that export such a function with their type declarations:
- * TypeScript writes this name in them. Without the name it writes the type out, and reports the types in it that no
- * entry exports.
+ * TypeScript writes this name in them. Without the name it writes the type out, and fails on a type in it that only the
+ * files of this package share, such as `UnknownArgKeys`.
  *
  * @typeParam DefaultExtensions - The {@link ExtendContext} type extracted from G
  *
