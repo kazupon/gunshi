@@ -21,6 +21,20 @@ import type {
 } from '../types.ts'
 
 /**
+ * A command that a plugin adds to a CLI: any {@linkcode SubCommandable}
+ *
+ * NOTE(kazupon): `run` of `SubCommandable` returns `any`, which tells nothing about the promise in
+ * `run: () => new Promise(resolve => resolve())`, so TypeScript asks for the value to resolve (#1050). This type takes
+ * the same results, and `void` tells that there may be no value.
+ *
+ * @internal
+ */
+type AddedCommand = Omit<SubCommandable, 'run'> & {
+  /** see {@link Command.run} */
+  run?: (...args: any[]) => Awaitable<void | {} | null | undefined>
+}
+
+/**
  * Gunshi plugin context interface.
  *
  * @typeParam G - A type extending {@linkcode GunshiParams} to specify the shape of command parameters.
@@ -56,7 +70,7 @@ export interface PluginContext<G extends GunshiParamsConstraint = DefaultGunshiP
    * @param name - Command name
    * @param command - Command definition
    */
-  addCommand(name: string, command: SubCommandable): void
+  addCommand(name: string, command: AddedCommand): void
 
   /**
    * Check if a command exists.
@@ -194,7 +208,7 @@ export function createPluginContext<G extends GunshiParamsConstraint = DefaultGu
       return new Map(subCommands)
     },
 
-    addCommand(name: string, command: SubCommandable): void {
+    addCommand(name: string, command: AddedCommand): void {
       if (!name) {
         throw new Error('Command name must be a non-empty string')
       }

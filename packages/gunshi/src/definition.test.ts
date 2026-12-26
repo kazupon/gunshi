@@ -3,7 +3,7 @@ import { cli } from './cli.ts'
 import { define, defineWithTypes, lazy, lazyWithTypes } from './definition.ts'
 
 import type { DeepWriteable } from '@gunshi/shared'
-import type { Args, Command, CommandRunner, GunshiParams } from './types.ts'
+import type { Args, Command, CommandRunner, CommandRunnerResult, GunshiParams } from './types.ts'
 
 describe('define', () => {
   test('basic', async () => {
@@ -42,7 +42,7 @@ describe('define', () => {
       },
       examples: 'complex --flag\ncomplex --value 42',
       toKebab: false,
-      run: (_ctx): string | void | Promise<string | void> => 'done'
+      run: (_ctx): CommandRunnerResult => 'done'
     })
 
     /**
@@ -133,7 +133,7 @@ describe('defineWithTypes', () => {
     const command = defineWithTypes<{ args: typeof args }>()({
       name: 'count',
       args,
-      run: (ctx): string | void | Promise<string | void> => {
+      run: (ctx): CommandRunnerResult => {
         expectTypeOf(ctx.values).toEqualTypeOf<{ count: number }>()
 
         expectTypeOf(ctx.extensions).toEqualTypeOf<any>()
@@ -179,7 +179,7 @@ describe('defineWithTypes', () => {
       args: {
         count: { type: 'number', required: true }
       },
-      run: (ctx): string | void | Promise<string | void> => {
+      run: (ctx): CommandRunnerResult => {
         expectTypeOf(ctx.values).toEqualTypeOf<{ count: number }>()
         expectTypeOf(ctx.extensions).toEqualTypeOf<MyExtensions>()
 
@@ -227,7 +227,7 @@ describe('defineWithTypes', () => {
     const command = defineWithTypes<{ args: typeof args; extensions: MyExtensions }>()({
       name: 'count',
       args,
-      run: (ctx): string | void | Promise<string | void> => {
+      run: (ctx): CommandRunnerResult => {
         expectTypeOf(ctx.values).toEqualTypeOf<{ count: number }>()
         expectTypeOf(ctx.extensions).toEqualTypeOf<MyExtensions>()
 

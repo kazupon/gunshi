@@ -13,8 +13,16 @@ import {
   withDefault
 } from './combinators.ts'
 import { define, defineWithTypes, jsonArgs, lazy, lazyWithTypes } from './definition.ts'
+import { plugin } from './plugin/core.ts'
 
-import type { Args, Command, CommandRunner, GunshiParams } from './types.ts'
+import type {
+  Args,
+  Command,
+  CommandContext,
+  CommandRunner,
+  GunshiParams,
+  LazyCommand
+} from './types.ts'
 
 const loggerPluginId = 'logger' as const
 
@@ -435,6 +443,17 @@ describe('the keys that a command does not have (#871)', () => {
     expectTypeOf(deploy.resource).toEqualTypeOf<typeof resource>()
   })
 
+  test('a command without args takes ctx in a table of sub-commands', () => {
+    define({
+      name: 'app',
+      subCommands: {
+        deploy: define({ name: 'deploy', run: ctx => ctx.log(String(ctx.name)) })
+      }
+    })
+    // @ts-expect-error `desc` is not a key of a command
+    define({ subCommands: { a: define({ name: 'a', desc: 'A', run: ctx => ctx.log('a') }) } })
+  })
+
   test('the sub-commands can be the commands of other types, and the objects without typos', () => {
     const typed = defineWithTypes<{ extensions: LoggerExtensions }>()({
       name: 'typed',
@@ -475,6 +494,107 @@ describe('the run of a lazy command comes from its loader (#881)', () => {
     lazyWithTypes<{ extensions: LoggerExtensions }>()(loader, define({ name: 'deploy' }))
     const typed: Command = { name: 'deploy' }
     lazy(loader, typed)
+  })
+})
+
+/**
+ * NOTE(kazupon): TypeScript reads a function without parameters before it infers the command, so what is expected of
+ * the function then must fit every command. The sample `load()` stands for `import('./build.ts')`.
+ */
+describe('a loader and a run written with then (#1050)', () => {
+  const args = { out: { type: 'string', required: true } } as const satisfies Args
+  const build = define({ name: 'build', args, run: ctx => ctx.log(ctx.values.out.trim()) })
+  const clean = define({ name: 'clean', run: () => {} })
+  const log = defineWithTypes<{ extensions: LoggerExtensions }>()({
+    name: 'log',
+    args,
+    run: ctx => ctx.extensions.logger.log(ctx.values.out)
+  })
+  const load = async () => ({ build, clean, log, run: () => {}, buildRun: build.run })
+
+  test('lazy takes a command and a runner, with and without args in the definition', () => {
+    lazy(() => load().then(m => m.clean))
+    lazy(() => load().then(m => m.clean), { name: 'clean' })
+    lazy(() => load().then(m => m.clean), { name: 'clean', args })
+    lazy(() => load().then(m => m.run), { name: 'clean' })
+    lazy(() => load().then(m => m.run), { name: 'clean', args })
+    lazy(() => load().then(m => m.run), define({ name: 'clean' }))
+    lazy(() => load().then(m => m.log), { name: 'log' })
+    lazy(() => load().then(m => m.log), { name: 'log', args })
+    lazy(() => load().then(m => m.build), { name: 'build', args, examples: 'build --out dist' })
+    lazy(() => load().then(m => m.buildRun), { name: 'build', args })
+    lazy(
+      () =>
+        new Promise(resolve => {
+          resolve(build)
+        }),
+      { name: 'build', args }
+    )
+    define({
+      name: 'app',
+      subCommands: { build: lazy(() => load().then(m => m.build), { name: 'build', args }) }
+    })
+  })
+
+  test('lazy keeps the args of the command that the loader returns', () => {
+    const loaded = lazy(() => load().then(m => m.build), { name: 'build' })
+    expectTypeOf(loaded).toEqualTypeOf(lazy(async () => build, { name: 'build' }))
+    expectTypeOf(loaded).toExtend<LazyCommand<{ args: typeof args; extensions: {} }>>()
+  })
+
+  test('lazy rejects a command with the args of another definition', () => {
+    const port = { port: { type: 'number', required: true } } as const
+    // @ts-expect-error `build` reads `out`
+    lazy(() => load().then(m => m.build), { name: 'build', args: port })
+    // @ts-expect-error `build` reads `out`
+    lazy(async () => build, { name: 'build', args: port })
+  })
+
+  test('define takes a run that returns the promise of another function', () => {
+    define({ name: 'build', run: () => load().then(() => {}) })
+    define({ name: 'build', args, run: () => load().then(() => 'built') })
+    define({
+      name: 'build',
+      run: () =>
+        new Promise(resolve => {
+          resolve()
+        })
+    })
+    define({ name: 'list', args: { ...jsonArgs }, run: () => load().then(() => ({ ok: true })) })
+    // @ts-expect-error the result is not a number
+    define({ name: 'build', run: () => load().then(() => 1) })
+  })
+
+  test('a plugin adds a command with such a run', () => {
+    plugin({
+      id: 'wait',
+      setup(ctx) {
+        ctx.addCommand('wait', {
+          name: 'wait',
+          run: () =>
+            new Promise(resolve => {
+              resolve()
+            })
+        })
+        ctx.addCommand('build', build)
+        ctx.addCommand(
+          'log',
+          lazy(async () => log, { name: 'log', args })
+        )
+      }
+    })
+  })
+
+  test('a generic function wraps the runner of any command', () => {
+    const timed = <A extends Args>(command: Command<{ args: A; extensions: {} }>) => ({
+      ...command,
+      run: async (ctx: Readonly<CommandContext<{ args: A; extensions: {} }>>) => command.run?.(ctx)
+    })
+    const wrap = <G extends GunshiParams>(run: CommandRunner<G>): CommandRunner<G> => {
+      return async ctx => run(ctx)
+    }
+    timed(build)
+    define({ name: 'build', args, run: wrap(ctx => ctx.log(ctx.values.out.trim())) })
   })
 })
 

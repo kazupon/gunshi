@@ -10,6 +10,7 @@ import { integer, multiple, string, withDefault } from './combinators.ts'
 import { define, defineWithTypes, jsonArgs, lazy, lazyWithTypes } from './definition.ts'
 import { generate } from './generator.ts'
 
+import type { GenerateOptions } from './generator.ts'
 import type { Args, Command, CommandContext, CommandRunner, SubCommandable } from './types.ts'
 
 test('cli() with define() should preserve type inference', async () => {
@@ -348,6 +349,17 @@ describe('an object given to cli() as the command (#931)', () => {
     await cli([], { name: 'method', args: {}, async run() {} })
   })
 
+  test('cli() takes a hook that is typed with other extensions than a runner', async () => {
+    const entry: CommandRunner<{ extensions: { logger: Logger } }> = ctx =>
+      ctx.extensions.logger.log('entry')
+    const onBeforeCommand = (
+      ctx: Readonly<CommandContext<{ extensions: { perf: { start: number } } }>>
+    ) => {
+      ctx.extensions.perf.start = 1
+    }
+    await cli([], entry, { onBeforeCommand })
+  })
+
   test('cli() rejects an object in a variable whose `type` is widened to a string', async () => {
     const plain = { name: 'plain', args: { size: { type: 'string', short: 's' } }, run }
     // @ts-expect-error `type` is a `string`: define it with define(), or write `as const`
@@ -369,6 +381,39 @@ describe('an object given to generate() as the command (#931)', () => {
       null,
       lazy(() => run, { name: 'show', args: { input: { type: 'string' } } })
     )
+  })
+
+  test('generate() types the ctx of the object, and takes any of several commands', async () => {
+    await generate(null, {
+      run: ctx => {
+        expectTypeOf(ctx).toEqualTypeOf<Readonly<CommandContext>>()
+      }
+    })
+    const list = define({ name: 'list', args: { ...jsonArgs }, run: () => ({ ok: true }) })
+    const deploy = define({
+      name: 'deploy',
+      args: { app: { type: 'string', required: true } },
+      run: ctx => ctx.log(ctx.values.app)
+    })
+    await Promise.all([list, deploy].map(command => generate(null, command)))
+  })
+
+  test('generate() takes any command with the parameters of its options', async () => {
+    type Params = { args: { app: { type: 'string'; required: true } }; extensions: {} }
+    const commands: Record<string, SubCommandable> = { list: define({ name: 'list', run }) }
+    const options: GenerateOptions<Params> = {
+      onBeforeCommand: ctx => ctx.log(ctx.values.app)
+    }
+    await generate(null, commands.list, options)
+    await generate<Params>(null, commands.list, options)
+    await generate<Params>(null, commands.list)
+    const show = define({
+      name: 'show',
+      args: { id: { type: 'number', required: true } },
+      run: ctx => ctx.log(String(ctx.values.id))
+    })
+    // @ts-expect-error the options are for a command with `app`
+    await generate(null, show, options)
   })
 
   test('generate() rejects an object that is not a command', async () => {

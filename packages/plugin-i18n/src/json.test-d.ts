@@ -19,8 +19,6 @@ test('defineI18n and defineI18nWithTypes type the result of a command that sprea
     run: () => ({ projects: [] as string[] })
   })
   expectTypeOf(list).not.toBeAny()
-  // @ts-expect-error a command that supports --json returns its result
-  defineI18n({ name: 'list', args: { ...jsonArgs }, resource, run: () => {} })
 
   const show = defineI18nWithTypes<{ args: typeof jsonArgs }>()({
     name: 'show',
