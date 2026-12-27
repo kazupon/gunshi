@@ -7,6 +7,7 @@ import { namespacedId, resolveArgKey, resolveBuiltInKey, resolveKey } from '@gun
 import { MessageFormat } from 'messageformat'
 import { afterEach, describe, expect, test, vi } from 'vite-plus/test'
 import { createCommandContext } from '../../gunshi/src/context.ts'
+import { lazy } from '../../gunshi/src/definition.ts'
 import { jsonArgs } from '../../gunshi/src/json.ts'
 import {
   createTranslationAdapterForIntlifyMessageFormat,
@@ -20,14 +21,15 @@ import i18n, {
   pluginId
 } from './index.ts'
 
-import type { Args, Command, GunshiParams, Plugin } from '@gunshi/plugin'
+import type { Args, Command, GunshiParams, LazyCommand, Plugin } from '@gunshi/plugin'
 import type { I18nPluginOptions } from './index.ts'
 import type {
   CommandResource,
   CommandResourceFetcher,
   I18nExtension,
   PluginId,
-  TranslationAdapter
+  TranslationAdapter,
+  TranslationAdapterFactoryOptions
 } from './types.ts'
 
 afterEach(() => {
@@ -286,6 +288,18 @@ describe('extension: translate', () => {
       expect(extension.translate(resolveBuiltInKey('COMMANDS'))).toEqual('COMMANDS')
     })
 
+    test('an empty message is the same as a missing one', async () => {
+      const plugin = i18n({
+        locale: 'fr',
+        builtinResources: { 'en-US': { USAGE: '' }, fr: { USAGE: '', OPTIONS: '' } }
+      })
+      const ctx = await createCommandContext({})
+      const extension = await plugin.extension.factory(ctx, {} as Command)
+
+      expect(extension.translate(resolveBuiltInKey('USAGE'))).toEqual('USAGE')
+      expect(extension.translate(resolveBuiltInKey('OPTIONS'))).toEqual('OPTIONS')
+    })
+
     test('the descriptions of the built-in global options', async () => {
       const plugin = i18n({ locale: 'ja-JP', builtinResources: { 'ja-JP': resources['ja-JP'] } })
       const ctx = await createCommandContext({})
@@ -472,7 +486,7 @@ describe('the descriptions of the options in the help', () => {
    * @returns The descriptions, by the name of the option
    */
   async function describeOptions(
-    command: Command,
+    command: Command | LazyCommand,
     options: I18nPluginOptions,
     plugins: Plugin[] = []
   ): Promise<Record<string, string>> {
@@ -534,6 +548,18 @@ describe('the descriptions of the options in the help', () => {
       })
 
       expect(descriptions.version).toBe('リリースするバージョン')
+    })
+
+    test('is described by itself, in a lazy command with sub-commands that gets it from its loader', async () => {
+      const release = lazy(() => ({ args, run: () => {} }), {
+        name: 'release',
+        subCommands: { list: { name: 'list', run: () => {} } }
+      })
+
+      for (const locale of ['en-US', 'ja-JP']) {
+        const descriptions = await describeOptions(release, { locale, builtinResources: resources })
+        expect(descriptions.version).toBe('Version to release')
+      }
     })
 
     test('has no description when the command gives none', async () => {
@@ -605,6 +631,24 @@ describe('the descriptions of the options in the help', () => {
   )
 
   const list = { name: 'list', args: { ...jsonArgs }, run: () => ({ projects: [] }) }
+
+  test('the json argument of jsonArgs keeps the message that the adapter has', async () => {
+    class Catalog extends DefaultTranslation {
+      constructor(options: TranslationAdapterFactoryOptions) {
+        super(options)
+        this.setResource('fr', { 'list:arg:json': 'Afficher le résultat en JSON' })
+      }
+    }
+
+    for (const json of ['Output the result as JSON', 'Print the result as JSON']) {
+      const descriptions = await describeOptions(list, {
+        locale: 'fr',
+        builtinResources: { 'en-US': { json } },
+        translationAdapterFactory: options => new Catalog(options)
+      })
+      expect(descriptions.json).toBe('Afficher le résultat en JSON')
+    }
+  })
 
   test('the locale of the built-in resources can be a POSIX locale, as the one of the plugin', async () => {
     const descriptions = await describeOptions(list, {

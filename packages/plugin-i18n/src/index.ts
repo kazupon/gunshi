@@ -113,6 +113,11 @@ export default function i18n(
     dependencies: [{ id: namespacedId('global'), optional: true }] as const,
 
     extension: (ctx, cmd) => {
+      // the arguments of the running command, also the ones that only the loader of a lazy command returns
+      const ownArgKeys = new Set(
+        Object.keys(cmd.args || {}).map(name => resolveArgKey(name, ctx.name))
+      )
+
       function registerGlobalOptionResources(
         option: string,
         resources: Record<string, string>
@@ -128,8 +133,8 @@ export default function i18n(
          * When registering global option resources, we need to set them to the adapter
          * to make sure they are available for translation immediately.
          */
-        if (!builtinGlobalOptions.includes(option) && !declaresArgument(cmd, option)) {
-          const globalOptionKey = resolveArgKey(option, ctx.name)
+        const globalOptionKey = resolveArgKey(option, ctx.name)
+        if (!builtinGlobalOptions.includes(option) && !ownArgKeys.has(globalOptionKey)) {
           const resourceLocaleKeys = Object.keys(resources)
           for (const resourceLocaleKey of resourceLocaleKeys) {
             const message = adapter.getMessage(resourceLocaleKey, globalOptionKey)
@@ -142,10 +147,6 @@ export default function i18n(
             }
           }
         }
-      }
-
-      function getGlobalOptions() {
-        return [...globalOptionResources.keys()]
       }
 
       // define translate function
@@ -224,20 +225,25 @@ export default function i18n(
           : (Object.create(null) as Record<string, string>)
         /**
          * NOTE(kazupon): the `json` argument of `jsonArgs` is described by the built-in resources, as the
-         * global options are, unless the command describes it, in its resource or in the argument. A command
-         * without a translation of its own keeps the English description of `jsonArgs`.
+         * global options are, unless the app describes it: in the argument, in the resource of the command
+         * or in the adapter. The default message is the description of the argument already.
          */
         if (isJsonArg(ctx.args.json) && ctx.args.json.description === DefaultResource.json) {
+          const jsonKey = resolveArgKey('json', ctx.name)
           const builtinKey = resolveBuiltInKey('json')
-          resource[resolveArgKey('json', ctx.name)] ??=
-            localeBuiltinResources.get(localeStr)?.[builtinKey] ||
-            localeBuiltinResources.get(DEFAULT_LOCALE)![builtinKey]
+          const message = [
+            adapter.getMessage(localeStr, jsonKey),
+            localeBuiltinResources.get(localeStr)?.[builtinKey],
+            localeBuiltinResources.get(DEFAULT_LOCALE)?.[builtinKey]
+          ].find(text => text && text !== DefaultResource.json)
+          if (message) {
+            resource[jsonKey] ??= message
+          }
         }
-        for (const globalOption of getGlobalOptions()) {
-          // an argument of the command that replaces the global option describes itself
-          if (globalOptionResources.has(globalOption) && !declaresArgument(cmd, globalOption)) {
-            const optionResource = globalOptionResources.get(globalOption)!
-            const globalOptionKey = resolveArgKey(globalOption, ctx.name)
+        for (const [globalOption, optionResource] of globalOptionResources) {
+          const globalOptionKey = resolveArgKey(globalOption, ctx.name)
+          // an argument that the command declares under the name of the global option describes itself
+          if (!ownArgKeys.has(globalOptionKey) && !Object.hasOwn(cmd.args || {}, globalOption)) {
             resource[globalOptionKey] =
               optionResource[localeStr] ||
               optionResource[DEFAULT_LOCALE] ||
@@ -365,7 +371,8 @@ async function loadCommandResource(
 function mapResourceWithBuiltinKey(resource: BuiltinResource): Record<string, string> {
   return Object.entries(resource).reduce(
     (acc, [key, value]) => {
-      if (value == null) {
+      // an empty message is no message, so the one of the default locale is used
+      if (!value) {
         return acc
       }
 
@@ -397,18 +404,6 @@ function isBuiltinResourceKey(
       key.startsWith(ERROR_PREFIX_AND_KEY_SEPARATOR)) &&
     resources.some(resource => resource != null && Object.hasOwn(resource, key))
   )
-}
-
-/**
- * Whether a command declares an argument of its own under the name of a global option, which replaces the
- * global option for that command.
- *
- * @param command - The command
- * @param option - The name of the global option
- * @returns `true` when the command declares an argument under that name
- */
-function declaresArgument(command: Command, option: string): boolean {
-  return Object.hasOwn(command.args || {}, option)
 }
 
 function hasI18nResource<G extends GunshiParamsConstraint = DefaultGunshiParams>(

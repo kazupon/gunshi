@@ -1111,6 +1111,31 @@ describe('global options', () => {
         ':4'
       ])
     })
+
+    test('describes it by itself, when neither the entry nor the command has a name', async () => {
+      const release = {
+        args: { version: { type: 'string', description: 'Version to release' } },
+        run: NOOP
+      } as const
+
+      await cli(
+        ['complete', '--', 'release', '--'],
+        { run: NOOP },
+        {
+          name: 'mycli',
+          version: '0.0.0',
+          subCommands: { release },
+          usageSilent: true,
+          plugins: [i18n(), completion()]
+        }
+      )
+
+      expect(output).toEqual([
+        '--help\tDisplay this help message',
+        '--version\tVersion to release',
+        ':4'
+      ])
+    })
   })
 })
 
