@@ -101,22 +101,42 @@ type CommandDefinition<
 > = C & Command<{ args: A; extensions: E }> & UnknownKeys<C, Command> & { args?: UnknownArgKeys<A> }
 
 /**
- * The keys of a definition that the shape does not have, mapped to `never`
+ * The keys of a definition that the shape does not have, mapped to a type that names the key
  *
  * NOTE(kazupon): the helpers infer the definition, so that the keys that it has are not optional in
  * their result. A type parameter that is inferred from an object literal takes in every key of the
  * literal, and TypeScript checks no excess property against it, so a typo such as `subcommands`
- * would type-check and be ignored at run time (#871). Mapping the keys that the shape does not have
- * to `never` reports each of them at the key. `Shape` is `Command`, and not `Command<G>`, which has
- * the same keys: TypeScript can leave the name `G` in the type declarations of a package that wraps a
- * helper, where nothing has this name.
+ * would type-check and be ignored at run time (#871). A value does not fit the type of such a key,
+ * so the error is reported at the key, and names it:
+ * `Type 'string' is not assignable to type '{ "'desc' is not a key of a command": never; }'`.
+ *
+ * - A key is optional here when it is optional in the definition: TypeScript also checks this type
+ *   for the definition that the table of `subCommands` expects, where the keys of a lazy command,
+ *   such as `commandName`, are optional.
+ * - A key whose value is `any`, `null` or `undefined` gets `never`. `any` fits every other type, and
+ *   `null` and `undefined` have nothing in common with the type that names the key: TypeScript would
+ *   reduce the whole definition to `never`, and report each of its keys.
+ * - `Shape` is `Command`, and not `Command<G>`, which has the same keys: TypeScript can leave the name
+ *   `G` in the type declarations of a package that wraps a helper, where nothing has this name.
  *
  * @internal
  */
 type UnknownKeys<D, Shape> = ErrorIf<
   Exclude<keyof D, keyof Shape>,
-  { [K in Exclude<keyof D, keyof Shape>]?: never }
+  {
+    [K in keyof D as Exclude<K, keyof Shape>]: [D[K]] extends [null | undefined]
+      ? never
+      : { [M in UnknownKeyMessage<K>]: never }
+  }
 >
+
+/**
+ * The message for a key that a command does not have
+ *
+ * @internal
+ */
+type UnknownKeyMessage<K> =
+  `'${K extends string | number ? K : 'symbol'}' is not a key of a command`
 
 /**
  * The unknown keys of the arguments of a definition, and `unknown` when there are none

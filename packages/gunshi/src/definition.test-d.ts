@@ -339,6 +339,42 @@ describe('the keys that a command does not have (#871)', () => {
     define({ name: 'deploy', strict: true, run })
     // @ts-expect-error `desc`, next to the arguments of `jsonArgs`
     define({ name: 'list', args: { ...jsonArgs }, desc: 'List', run: () => ({ ok: true }) })
+    // @ts-expect-error a symbol is not a key of a command either
+    define({ name: 'deploy', [Symbol.iterator]: 'Deploy', run })
+    // @ts-expect-error `any` fits every type except `never`
+    define({ name: 'deploy', desc: JSON.parse('"Deploy"'), run })
+  })
+
+  // the errors of these are on the line of the key: an error at another key would fail the test
+  test('the error is at the key, and not at the keys that a command has', () => {
+    define({
+      name: 'remote',
+      // @ts-expect-error the key of the sub-commands is `subCommands`
+      subcommands: {},
+      run
+    })
+    define({
+      name: 'deploy',
+      // @ts-expect-error `renderHeader` is an option of `cli`, not a key of a command
+      renderHeader: null,
+      run
+    })
+    defineWithTypes<{ extensions: LoggerExtensions }>()({
+      name: 'deploy',
+      // @ts-expect-error `desc` is not a key of a command
+      desc: 'Deploy',
+      run
+    })
+    lazy(loader, {
+      name: 'deploy',
+      // @ts-expect-error `desc` is not a key of a command
+      desc: 'Deploy'
+    })
+    lazyWithTypes<{ extensions: LoggerExtensions }>()(loader, {
+      name: 'deploy',
+      // @ts-expect-error `desc` is not a key of a command
+      desc: 'Deploy'
+    })
   })
 
   test('an array of sub-commands does not take a loader, which has no name', () => {
