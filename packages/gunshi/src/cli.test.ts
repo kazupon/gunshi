@@ -4089,6 +4089,52 @@ describe('two arguments of a command that are written the same', () => {
       expect(warn).not.toHaveBeenCalled()
     })
   })
+
+  describe('in a command that does not run, as the command line is wrong', () => {
+    const args = {
+      userName: { type: 'string', short: 'u' },
+      'user-name': { type: 'string', short: 'u' }
+    } satisfies Args
+
+    test.each([true, false])('an unknown sub-command, toKebab: %s', async toKebab => {
+      const user = define({
+        name: 'user',
+        toKebab,
+        args,
+        subCommands: { add: main },
+        run: () => {}
+      })
+
+      await expect(
+        cli(['user', 'ad'], main, { ...base, subCommands: { user } })
+      ).rejects.toMatchObject({ errors: [{ message: 'Command not found: ad' }] })
+      expect(warn).not.toHaveBeenCalled()
+    })
+
+    test.each([true, false])('options that no command agrees with, toKebab: %s', async toKebab => {
+      const entry = define({ name: 'entry', toKebab, args, run: () => {} })
+      const config = plugin({
+        id: 'test:config',
+        setup: ctx => ctx.addGlobalOption('config', { type: 'string' })
+      })
+      const deploy = define({
+        name: 'deploy',
+        args: { config: { type: 'boolean' } },
+        run: () => {}
+      })
+
+      await expect(
+        cli(['--config', 'clean', 'deploy'], entry, {
+          ...base,
+          plugins: [config],
+          subCommands: { clean: main, deploy }
+        })
+      ).rejects.toMatchObject({
+        errors: [{ message: expect.stringContaining('do not identify a consistent command') }]
+      })
+      expect(warn).not.toHaveBeenCalled()
+    })
+  })
 })
 
 describe('nested sub-commands', () => {
