@@ -536,13 +536,18 @@ describe('extension: registerGlobalOptionResources', () => {
       expect(await describeOption(resources, { locale })).toEqual([row, row])
     })
 
-    test('the text in the resource of the command', async () => {
-      const row = ['--debug', 'アプリのログを詳しくする']
-      const resource = () => ({ description: 'アプリ', 'arg:debug': 'アプリのログを詳しくする' })
+    test.each([
+      { locale: 'ja-JP', text: 'アプリのログを詳しくする' },
+      // the same text as the description of the option
+      { locale: 'en-US', text: own }
+    ])('$text in the resource of the command, in $locale', async ({ locale, text }) => {
+      const row = ['--debug', text]
+      const resource = () => ({ description: 'App', 'arg:debug': text })
 
-      expect(
-        await describeOption({ 'en-US': en, 'ja-JP': ja }, { locale: 'ja-JP' }, resource)
-      ).toEqual([row, row])
+      expect(await describeOption({ 'en-US': en, 'ja-JP': ja }, { locale }, resource)).toEqual([
+        row,
+        row
+      ])
     })
 
     // the resource that a custom adapter returns is not always one to write to
@@ -564,18 +569,19 @@ describe('extension: registerGlobalOptionResources', () => {
         }
       }
 
-      for (const [locale, expected] of [
-        ['ja-JP', ja],
-        ['en-US', en],
-        ['fr', en]
+      const resources = { 'en-US': en, 'ja-JP': ja }
+      for (const { locale, given, expected } of [
+        { locale: 'ja-JP', given: resources, expected: ja },
+        { locale: 'en-US', given: resources, expected: en },
+        { locale: 'fr', given: resources, expected: en },
+        { locale: 'fr', given: { 'ja-JP': ja }, expected: own }
       ]) {
         const row = ['--debug', expected]
-        const rows = await describeOption(
-          { 'en-US': en, 'ja-JP': ja },
-          { locale, translationAdapterFactory }
-        )
 
-        expect(rows).toEqual([row, row])
+        expect(await describeOption(given, { locale, translationAdapterFactory })).toEqual([
+          row,
+          row
+        ])
       }
     })
   })

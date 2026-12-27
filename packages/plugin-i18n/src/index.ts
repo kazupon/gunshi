@@ -117,6 +117,8 @@ export default function i18n(
       const ownArgKeys = new Set(
         Object.keys(cmd.args || {}).map(name => resolveArgKey(name, ctx.name))
       )
+      // the keys of the texts in the resources of the commands
+      const commandResourceKeys = new Set<string>()
 
       function registerGlobalOptionResources(
         option: string,
@@ -135,11 +137,15 @@ export default function i18n(
          */
         const globalOptionKey = resolveArgKey(option, ctx.name)
         if (!builtinGlobalOptions.includes(option) && !ownArgKeys.has(globalOptionKey)) {
+          const description = ctx.args[option]?.description
           for (const resourceLocaleKey of new Set([localeStr, ...Object.keys(resources)])) {
-            const text = resources[resourceLocaleKey] || resources[DEFAULT_LOCALE]
+            const text = resources[resourceLocaleKey] || resources[DEFAULT_LOCALE] || description
             const message = adapter.getMessage(resourceLocaleKey, globalOptionKey)
-            // the description of the option, which this plugin sets for the default locale, is no translation
-            if (text && (!message || message === ctx.args[option]?.description)) {
+            // the description of the option, which this plugin sets for the default locale, is no translation,
+            // but the same text in the resource of the command is one
+            const translated =
+              message && (message !== description || commandResourceKeys.has(globalOptionKey))
+            if (text && !translated) {
               // set in a copy, for the custom adapters that `loadResource()` copies the resource for
               adapter.setResource(
                 resourceLocaleKey,
@@ -228,6 +234,9 @@ export default function i18n(
         const resource = originalResource
           ? await normalizeResource(originalResource, ctx)
           : (Object.create(null) as Record<string, string>)
+        for (const key of Object.keys(resource)) {
+          commandResourceKeys.add(key)
+        }
         /**
          * NOTE(kazupon): the `json` argument of `jsonArgs` is described by the built-in resources, as the
          * global options are, unless the app describes it: in the argument, in the resource of the command
