@@ -130,7 +130,7 @@ The `CommandContext` parameter is read-only and contains all command metadata, w
 
 ### Hooks and `--json`
 
-When a command that spreads `jsonArgs` is asked for JSON with `--json`, stdout must have the JSON only, so the hooks must not print to stdout or stderr. Print with `ctx.log`, which Gunshi silences then (see [JSON Output](../essentials/json-output.md)). The same goes for `--help --json` and `--version --json` when Gunshi answers them, whether the command spreads `jsonArgs` or not.
+When a command that spreads `jsonArgs` is asked for JSON with `--json`, stdout must have the JSON only, so the hooks must not print to stdout or stderr. Print with `ctx.log`, which Gunshi silences then (see [JSON Output](../essentials/json-output.md)). The same goes for `--help --json` and `--version --json` when Gunshi answers them as JSON, whether the command spreads `jsonArgs` or not.
 
 Otherwise, when `--json` is given to a command that does not spread `jsonArgs`, the hooks still run: Gunshi stops the command with `json_not_supported` in the command decorators, after `onBeforeCommand`. `ctx.values.json` is not set then, and `ctx.log` is not silenced.
 

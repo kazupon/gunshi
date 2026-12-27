@@ -139,7 +139,7 @@ Available extensions:
 
 <!-- eslint-enable markdown/no-missing-label-refs -->
 
-`showVersion()`, `showHeader()` and `showUsage()` print with `ctx.log`. When a command that spreads `jsonArgs` is asked for JSON with `--json`, they print nothing and return the text only.
+`showVersion()`, `showHeader()` and `showUsage()` print with `ctx.log`. When Gunshi silences it, so that stdout has the JSON of `--json` only, they print nothing and return the text only.
 
 - **`showVersion(): string`**: Display the application version. Returns `'unknown'` if no version is specified in the CLI configuration.
 

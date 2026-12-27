@@ -224,8 +224,8 @@ export async function createCommandContext<
    * the human output of `ctx.log` is silenced, as it is with `usageSilent`. The hooks and the decorators
    * get the same context, so their `ctx.log` is silenced too. A command that does not support `--json`
    * keeps its output, and the global options plugin reports the `--json` given to it, except when the
-   * plugin answers `--help` or `--version`, which it prints as JSON for any command. Without the plugin
-   * nothing answers them as JSON, so the output stays.
+   * plugin answers `--help` or `--version`, which it prints as JSON for such a command too. Without the
+   * plugin, nothing answers them as JSON, so the output stays.
    */
   const request = resolveJsonRequest(_args, values, tokens)
   const silent =
