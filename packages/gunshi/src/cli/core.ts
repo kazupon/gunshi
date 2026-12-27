@@ -201,7 +201,11 @@ export async function cliCore<G extends GunshiParamsConstraint = DefaultGunshiPa
   const args = resolveCommandArgs<ExtractArgs<G>>(
     pluginContext.globalOptions,
     commandArgs,
-    resolvedCommand.toKebab
+    resolvedCommand.toKebab,
+    // no command runs when the command line does not tell which one, and that is the error to report
+    additionalValidationErrors.length === 0
+      ? resolvedCommand.name || targetCommandName || ANONYMOUS_COMMAND_NAME
+      : undefined
   )
 
   /**

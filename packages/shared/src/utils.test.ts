@@ -149,6 +149,11 @@ describe('resolveCommandArgs', () => {
       // `short` means nothing on a positional argument
       { value: { type: 'positional', short: 'v' } } as Args
     ],
+    [
+      'two arguments of the command declare the same short name',
+      globalOptions,
+      { input: { type: 'string', short: 'i' }, include: { type: 'string', short: 'i' } }
+    ],
     ['no global options', undefined, { port: { type: 'number' } }],
     ['no arguments', globalOptions, undefined],
     ['empty arguments', globalOptions, {}]

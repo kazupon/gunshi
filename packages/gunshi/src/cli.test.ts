@@ -3991,6 +3991,154 @@ describe('github issues', () => {
   })
 })
 
+describe('two arguments of a command that are written the same', () => {
+  const base = { name: 'my-cli', version: '9.9.9', usageSilent: true } satisfies CliOptions
+  const main = define({ name: 'main', run: () => {} })
+
+  let warn: ReturnType<typeof vi.spyOn>
+  beforeEach(() => {
+    warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  })
+  afterEach(() => {
+    warn.mockRestore()
+  })
+
+  describe('by their short names', () => {
+    const args = {
+      interactive: { type: 'boolean', short: 'i' },
+      input: { type: 'string', short: 'i' }
+    } satisfies Args
+    const run = vi.fn<CommandRunner>()
+    const build = define({ name: 'build', args, run })
+
+    test.each<[string, Command | LazyCommand]>([
+      ['a command', build],
+      ['a lazy command whose loader has the arguments', lazy(() => build, { name: 'build' })],
+      [
+        'a lazy command whose definition has the arguments',
+        lazy(() => run, { name: 'build', args })
+      ]
+    ])('%s: the first one gets the option, with a warning', async (_, command) => {
+      await cli(['build', '-i', '--input', 'src'], main, {
+        ...base,
+        subCommands: { build: command }
+      })
+
+      expect(run.mock.calls[0][0].values).toEqual({ interactive: true, input: 'src' })
+      expect(warn.mock.calls).toEqual([
+        [
+          `Short name '-i' of the argument 'input' of the command 'build' is already used by 'interactive'. ` +
+            `Argument 'input' is used without it.`
+        ]
+      ])
+    })
+
+    test('the word after it is the name of the command, as the first one takes no value', async () => {
+      await cli(['-i', 'build', '--input', 'src'], main, { ...base, subCommands: { build } })
+
+      expect(run.mock.calls[0][0].values).toEqual({ interactive: true, input: 'src' })
+    })
+
+    test('the help lists the short name with the first one only', async () => {
+      const help = await cli(['build', '--help'], main, { ...base, subCommands: { build } })
+
+      expect(help).toContain('-i, --interactive')
+      expect(help).toContain('--input <input>')
+      expect(help).not.toContain('-i, --input')
+    })
+  })
+
+  describe('by their long names', () => {
+    const run = vi.fn<CommandRunner>()
+
+    test.each<[string, Command]>([
+      [
+        'the command has toKebab',
+        { toKebab: true, args: { userName: { type: 'string' }, 'user-name': { type: 'string' } } }
+      ],
+      [
+        'an argument has toKebab',
+        { args: { userName: { type: 'string', toKebab: true }, 'user-name': { type: 'string' } } }
+      ]
+    ])('%s: the command rejects, whatever the input is', async (_, definition) => {
+      const add = define({ ...definition, name: 'add', run })
+
+      for (const argv of [['add', '--user-name', 'ken'], ['add'], ['add', '--help']]) {
+        await expect(cli(argv, main, { ...base, subCommands: { add } })).rejects.toThrow(
+          new TypeError(
+            `Arguments 'userName' and 'user-name' of the command 'add' are both '--user-name': rename one of them`
+          )
+        )
+      }
+      expect(run).not.toHaveBeenCalled()
+    })
+
+    test('the other commands are not affected', async () => {
+      const add = define({
+        name: 'add',
+        toKebab: true,
+        args: { userName: { type: 'string' }, 'user-name': { type: 'string' } },
+        run: () => {}
+      })
+      const list = define({ name: 'list', run })
+      const options = { ...base, subCommands: { add, list } }
+
+      await cli(['list'], main, options)
+      expect(run).toHaveBeenCalledOnce()
+      expect(await cli(['--help'], main, options)).toContain('add')
+      expect(warn).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('in a command that does not run, as the command line is wrong', () => {
+    const args = {
+      userName: { type: 'string', short: 'u' },
+      'user-name': { type: 'string', short: 'u' }
+    } satisfies Args
+
+    test.each([true, false])('an unknown sub-command, toKebab: %s', async toKebab => {
+      const user = define({
+        name: 'user',
+        toKebab,
+        args,
+        subCommands: { add: main },
+        run: () => {}
+      })
+
+      await expect(
+        cli(['user', 'ad'], main, { ...base, subCommands: { user } })
+      ).rejects.toMatchObject({
+        errors: [{ message: 'Command not found: ad', candidates: ['add'] }]
+      })
+      expect(warn).not.toHaveBeenCalled()
+    })
+
+    test.each([true, false])('options that no command agrees with, toKebab: %s', async toKebab => {
+      const entry = define({ name: 'entry', toKebab, args, run: () => {} })
+      const config = plugin({
+        id: 'test:config',
+        setup: ctx => ctx.addGlobalOption('config', { type: 'string' })
+      })
+      const deploy = define({
+        name: 'deploy',
+        args: { config: { type: 'boolean' } },
+        run: () => {}
+      })
+
+      await expect(
+        cli(['--config', 'clean', 'deploy'], entry, {
+          ...base,
+          plugins: [config],
+          subCommands: { clean: main, deploy }
+        })
+      ).rejects.toMatchObject({
+        errors: [{ message: expect.stringContaining('do not identify a consistent command') }]
+      })
+      expect(warn).not.toHaveBeenCalled()
+    })
+  })
+})
+
 describe('nested sub-commands', () => {
   test('2-level command execution (git remote add)', async () => {
     const utils = await import('./utils.ts')
