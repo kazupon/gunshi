@@ -408,7 +408,8 @@ extension: () => {
     },
 
     cleanup: async () => {
-      await Promise.all(connections.map(c => c.close()))
+      // `allSettled`: a connection that fails to close does not hide the error of the command
+      await Promise.allSettled(connections.map(c => c.close()))
       connections.length = 0
     }
   }
@@ -426,6 +427,8 @@ setup: ctx => {
   })
 }
 ```
+
+The decorator covers the command, but not the [hooks](../advanced/command-hooks.md) of `cli()`, such as `onAfterCommand`, which runs after it. A hook that opens a connection closes it itself.
 
 ### Handle Process Signals
 
@@ -716,10 +719,15 @@ The following example demonstrates how to test your plugin's extension factory a
 
 ```ts
 import { createCommandContext } from 'gunshi/plugin'
-import { describe, test, expect, vi } from 'vitest'
+import { afterEach, describe, test, expect, vi } from 'vitest'
 import myPlugin from './plugin.ts'
 
 describe('Plugin Extension', () => {
+  // Put back what `vi.spyOn` replaced, also when a test fails
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
   test('extension factory creates correct methods', async () => {
     const plugin = myPlugin({ debug: true })
 

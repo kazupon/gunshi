@@ -325,6 +325,7 @@ Gunshi provides several automatic features without requiring any configuration:
 - Displays the `version` of the CLI options, or `unknown` without one, and exits
 - With `--json`, prints `{"version":"…"}`
 - Available at all command levels
+- Gives way to an argument of the command that takes its name or its short name, as `--help` does (see [Argument Names That Plugins Also Use](./declarative.md#argument-names-that-plugins-also-use))
 
 ### Negatable Boolean Options
 

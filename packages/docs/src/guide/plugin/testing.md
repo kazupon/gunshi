@@ -285,10 +285,15 @@ The following examples show how to test asynchronous extension factories that lo
 ```ts [src/plugin.test.ts]
 import { define } from 'gunshi'
 import { createCommandContext } from 'gunshi/plugin'
-import { describe, expect, test, vi } from 'vitest'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 import { myPlugin } from './plugin.ts'
 
 describe('async extension', () => {
+  // Put back what `vi.spyOn` replaced, also when a test fails
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
   test('extension factory loads configuration', async () => {
     const loadConfig = vi.fn().mockReturnValue({
       apiUrl: 'https://api.example.com',
@@ -693,12 +698,16 @@ Test plugin discovery and fallback:
 
 ```ts [src/plugin.test.ts]
 import { createCommandContext } from 'gunshi/plugin'
-import { describe, expect, test, vi } from 'vitest'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 import { loggingPlugin, notificationPlugin } from './plugin.ts'
 
 import type { LoggingExtension, NotificationExtension } from './plugin.ts'
 
 describe('plugin interactions', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
   test('uses logger when available', async () => {
     const command = { name: 'test', description: 'Test', run: vi.fn() }
 
