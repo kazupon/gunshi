@@ -390,6 +390,16 @@ describe('the keys that a command does not have (#871)', () => {
     define({ ...base, description: 'Deploy' })
   })
 
+  test('define and lazy reject a table of commands, whose keys are the names of the commands', () => {
+    const table: Record<string, { description: string; run: () => void }> = {}
+    // @ts-expect-error a table is for the `subCommands` of a definition
+    define(table)
+    // @ts-expect-error the table, in a spread of it
+    define({ ...table })
+    // @ts-expect-error a table is for the `subCommands` of a definition
+    lazy(loader, table)
+  })
+
   test('defineWithTypes rejects them', () => {
     // @ts-expect-error `desc` is not a key of a command
     defineWithTypes<{ extensions: LoggerExtensions }>()({ name: 'deploy', desc: 'Deploy', run })

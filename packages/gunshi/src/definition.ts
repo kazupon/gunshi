@@ -115,7 +115,10 @@ type CommandDefinition<
  *   such as `commandName`, are optional.
  * - A key whose value is `any`, `null` or `undefined` gets `never`. `any` fits every other type, and
  *   `null` and `undefined` have nothing in common with the type that names the key: TypeScript would
- *   reduce the whole definition to `never`, and report each of its keys.
+ *   reduce the whole definition to `never`, and report each of its keys. An optional key that is `any`
+ *   is still accepted, because an optional `never` is `undefined`.
+ * - An index signature gets `never` too, as in `define(table)` of a table of commands. The type that
+ *   names the keys would have an index signature as well, which any object literal type fits.
  * - `Shape` is `Command`, and not `Command<G>`, which has the same keys: TypeScript can leave the name
  *   `G` in the type declarations of a package that wraps a helper, where nothing has this name.
  *
@@ -126,7 +129,9 @@ type UnknownKeys<D, Shape> = ErrorIf<
   {
     [K in keyof D as Exclude<K, keyof Shape>]: [D[K]] extends [null | undefined]
       ? never
-      : { [M in UnknownKeyMessage<K>]: never }
+      : {} extends Record<K, 1>
+        ? never
+        : { [M in UnknownKeyMessage<K>]: never }
   }
 >
 

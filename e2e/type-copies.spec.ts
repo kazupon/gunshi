@@ -581,7 +581,7 @@ export const lazyCommand = traced(lazyWithTypes<Params>())
   expect(checkDeclarations('wrapped-helpers', source)).toBe('')
 })
 
-test('an error of a key that an argument or a command does not have is at the key, and names it', () => {
+test('an error of a key that an argument or a command does not have names the key', () => {
   const errors = path.join(dir, 'unknown-key-errors')
   mkdirSync(errors)
   writeFileSync(path.join(errors, 'errors.ts'), UNKNOWN_KEY_ERRORS)
