@@ -213,7 +213,7 @@ await cli(process.argv.slice(2), entry, {
 
 ### Integration with i18n Plugin
 
-The renderer plugin has an optional peer dependency on `@gunshi/plugin-i18n`, so install it in your project to use it, with `@gunshi/resources` for the built-in messages in other languages. When both plugins are used together, all rendered text automatically uses translations:
+The renderer plugin has an optional peer dependency on `@gunshi/plugin-i18n`, so install it in your project to use it, with `@gunshi/resources` for the built-in messages in Japanese. When both plugins are used together, all rendered text automatically uses translations:
 
 ```ts
 import { cli } from 'gunshi' // includes the renderer plugin, which will use Japanese translations
@@ -234,7 +234,7 @@ The renderer imports its error guards from `@gunshi/plugin`, which bundles its o
 
 ### Custom Rendering
 
-You can create custom plugins that use the renderer functions while adding your own branding or logic:
+You can create custom plugins that use the renderer functions while adding your own branding or logic. This example also needs `@gunshi/plugin`:
 
 ```ts
 import { plugin } from '@gunshi/plugin'

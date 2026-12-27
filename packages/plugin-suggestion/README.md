@@ -79,7 +79,7 @@ suggestion({
 
 ## Internationalization
 
-The plugin can be combined with `@gunshi/plugin-i18n`, an optional peer dependency that you install in your project to use it, with `@gunshi/resources` for the hint in other languages.
+The plugin can be combined with `@gunshi/plugin-i18n`, an optional peer dependency that you install in your project to use it, with `@gunshi/resources` for the hint in Japanese.
 The suggestion hint uses the built-in resource key `err:suggestion:did-you-mean`.
 
 ```ts
