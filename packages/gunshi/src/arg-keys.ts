@@ -70,6 +70,15 @@ type KeysOfEach<S> = 0 extends 1 & S ? never : S extends unknown ? keyof S : nev
 type ExtraArgKeys<S> = Exclude<KeysOfEach<S> & string, keyof ArgSchema | `~gunshi.${string}`>
 
 /**
+ * The value of a key in the members of a union of schemas that have it: see {@link KeysOfEach}. It is `unknown` for
+ * an index signature, such as the one of `{ type: 'string'; [key: string]: any }`, which names no key.
+ *
+ * @internal
+ */
+type ValueOfEach<S, P extends string> =
+  {} extends Record<P, 1> ? unknown : S extends unknown ? (P extends keyof S ? S[P] : never) : never
+
+/**
  * The keys of each argument that {@link ArgSchema} does not have, mapped to a type that names the key
  *
  * NOTE(kazupon): the definition helpers infer the arguments, so a key that an argument does not have, such as
@@ -78,9 +87,18 @@ type ExtraArgKeys<S> = Exclude<KeysOfEach<S> & string, keyof ArgSchema | `~gunsh
  * use instead for the keys of {@link ArgKeyHints}:
  * `Type 'true' is not assignable to type 'boolean & { "'require' is not a key of an argument: use 'required'": never; }'`.
  *
+ * A key whose value is `any`, `null` or `undefined` gets `never`, as such a key of a command does: see `UnknownKeys` of
+ * `gunshi/definition`.
+ *
  * @internal
  */
 export type UnknownArgKeys<A> = ErrorIf<
   A extends unknown ? { [K in keyof A]: ExtraArgKeys<A[K]> }[keyof A] : never,
-  { [K in keyof A]: { [P in ExtraArgKeys<A[K]>]: { [M in UnknownArgKeyMessage<P>]: never } } }
+  {
+    [K in keyof A]: {
+      [P in ExtraArgKeys<A[K]>]: [ValueOfEach<A[K], P>] extends [null | undefined]
+        ? never
+        : { [M in UnknownArgKeyMessage<P>]: never }
+    }
+  }
 >

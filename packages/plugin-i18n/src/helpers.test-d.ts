@@ -39,6 +39,25 @@ test('defineI18n and defineI18nWithTypes reject the keys that an argument does n
   const value = pick()
   // @ts-expect-error `require`, in one member of a union of schemas
   defineI18n({ name: 'add', args: { value }, resource, run })
+  defineI18n({
+    name: 'add',
+    args: {
+      store: {
+        type: 'string',
+        // @ts-expect-error the error is at the key, also when its value is `any`
+        desc: JSON.parse('"The file"')
+      },
+      count: {
+        type: 'number',
+        // @ts-expect-error and when it is `null`
+        desc: null
+      }
+    },
+    resource,
+    run
+  })
+  const open: { type: 'string'; [key: string]: any } = { type: 'string', title: 'Store' }
+  defineI18n({ name: 'add', args: { open }, resource, run })
 })
 
 test('withI18nResource rejects a command that is not an object', () => {

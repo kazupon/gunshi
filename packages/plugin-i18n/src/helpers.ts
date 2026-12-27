@@ -74,6 +74,14 @@ type KeysOfEach<S> = 0 extends 1 & S ? never : S extends unknown ? keyof S : nev
 type ExtraArgKeys<S> = Exclude<KeysOfEach<S> & string, keyof ArgSchema | `~gunshi.${string}`>
 
 /**
+ * The value of a key in the members of a union of schemas that have it. See `ValueOfEach` of `gunshi`.
+ *
+ * @internal
+ */
+type ValueOfEach<S, P extends string> =
+  {} extends Record<P, 1> ? unknown : S extends unknown ? (P extends keyof S ? S[P] : never) : never
+
+/**
  * The keys of each argument that `ArgSchema` does not have, mapped to a type that names the key, so that the error
  * says which key an argument does not have (#930). See `UnknownArgKeys` of `gunshi`.
  *
@@ -81,7 +89,13 @@ type ExtraArgKeys<S> = Exclude<KeysOfEach<S> & string, keyof ArgSchema | `~gunsh
  */
 type UnknownArgKeys<A> = ErrorIf<
   A extends unknown ? { [K in keyof A]: ExtraArgKeys<A[K]> }[keyof A] : never,
-  { [K in keyof A]: { [P in ExtraArgKeys<A[K]>]: { [M in UnknownArgKeyMessage<P>]: never } } }
+  {
+    [K in keyof A]: {
+      [P in ExtraArgKeys<A[K]>]: [ValueOfEach<A[K], P>] extends [null | undefined]
+        ? never
+        : { [M in UnknownArgKeyMessage<P>]: never }
+    }
+  }
 >
 
 /**

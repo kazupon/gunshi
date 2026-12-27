@@ -778,6 +778,48 @@ describe('the keys that an argument does not have (#930)', () => {
     define({ name: 'add', args: { short }, run })
   })
 
+  // the errors of these are on the line of the key: an error at another key would fail the test
+  test('the error is at the key, also when its value is any, null or undefined', () => {
+    define({
+      name: 'add',
+      args: {
+        store: {
+          type: 'string',
+          // @ts-expect-error `any` fits every type except `never`
+          desc: JSON.parse('"The file"')
+        },
+        count: {
+          type: 'number',
+          // @ts-expect-error `null` has nothing in common with the type that names the key
+          desc: null
+        },
+        tag: {
+          type: 'string',
+          // @ts-expect-error nor has `undefined`
+          desc: undefined
+        }
+      },
+      run
+    })
+    lazy(loader, {
+      name: 'add',
+      args: {
+        store: {
+          type: 'string',
+          // @ts-expect-error `any`, in the definition of a lazy command
+          desc: JSON.parse('"The file"')
+        }
+      }
+    })
+  })
+
+  test('a schema with an index signature is accepted, as it names no key', () => {
+    const open: { type: 'string'; [key: string]: any } = { type: 'string', title: 'Store' }
+    define({ name: 'add', args: { open }, run })
+    const table: Record<string, typeof open> = { open }
+    define({ name: 'add', args: table, run })
+  })
+
   test('defineWithTypes rejects them', () => {
     const defineWithLogger = defineWithTypes<{ extensions: LoggerExtensions }>()
     // @ts-expect-error `desc` is not a key of an argument
