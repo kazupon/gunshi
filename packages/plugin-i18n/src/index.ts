@@ -135,15 +135,20 @@ export default function i18n(
          */
         const globalOptionKey = resolveArgKey(option, ctx.name)
         if (!builtinGlobalOptions.includes(option) && !ownArgKeys.has(globalOptionKey)) {
-          const resourceLocaleKeys = Object.keys(resources)
-          for (const resourceLocaleKey of resourceLocaleKeys) {
+          for (const resourceLocaleKey of new Set([localeStr, ...Object.keys(resources)])) {
+            const text = resources[resourceLocaleKey] || resources[DEFAULT_LOCALE]
             const message = adapter.getMessage(resourceLocaleKey, globalOptionKey)
-            if (!message) {
-              const resource =
-                adapter.getResource(resourceLocaleKey) ||
-                (Object.create(null) as Record<string, string>)
-              resource[globalOptionKey] = resources[resourceLocaleKey]
-              adapter.setResource(resourceLocaleKey, resource)
+            // the description of the option, which this plugin sets for the default locale, is no translation
+            if (text && (!message || message === ctx.args[option]?.description)) {
+              // set in a copy, for the custom adapters that `loadResource()` copies the resource for
+              adapter.setResource(
+                resourceLocaleKey,
+                Object.assign(
+                  Object.create(null) as Record<string, string>,
+                  adapter.getResource(resourceLocaleKey),
+                  { [globalOptionKey]: text }
+                )
+              )
             }
           }
         }
@@ -242,13 +247,15 @@ export default function i18n(
         }
         for (const [globalOption, optionResource] of globalOptionResources) {
           const globalOptionKey = resolveArgKey(globalOption, ctx.name)
+          // without a text for the locale, nor for the default one, the option describes itself
+          const message = optionResource[localeStr] || optionResource[DEFAULT_LOCALE]
           // an argument that the command declares under the name of the global option describes itself
-          if (!ownArgKeys.has(globalOptionKey) && !Object.hasOwn(cmd.args || {}, globalOption)) {
-            resource[globalOptionKey] =
-              optionResource[localeStr] ||
-              optionResource[DEFAULT_LOCALE] ||
-              Object.values(optionResource)[0] ||
-              ''
+          if (
+            message &&
+            !ownArgKeys.has(globalOptionKey) &&
+            !Object.hasOwn(cmd.args || {}, globalOption)
+          ) {
+            resource[globalOptionKey] ||= message
           }
         }
         /**

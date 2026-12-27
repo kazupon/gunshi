@@ -1767,6 +1767,30 @@ describe('#750 - a falsy default is a default', () => {
     expect(row).toContain('(default: ')
   })
 
+  test.each([
+    { value: '', shown: '(default: "")' },
+    { value: '  ', shown: '(default: "  ")' },
+    { value: '\t', shown: String.raw`(default: "\t")` },
+    { value: [], shown: '(default: [])' },
+    { value: [''], shown: '(default: [""])' },
+    // the other values are shown as they are
+    { value: ' - ', shown: '(default:  - )' },
+    { value: ['a', 'b'], shown: '(default: a,b)' }
+  ])('a default that cannot be seen is written as in JSON: $shown', async ({ value, shown }) => {
+    const multiple = Array.isArray(value)
+    const usage = await render({ tag: { type: 'string', multiple, default: value } } as Args)
+    const row = usage.split('\n').find(line => line.includes('--tag'))!
+
+    expect(row.slice(row.indexOf('(default: '))).toBe(shown)
+  })
+
+  test('a choice that cannot be seen is written in the same way', async () => {
+    const quote = { type: 'enum', choices: ['', 'single', 'double'], default: '' } as const
+    const usage = await render({ quote })
+
+    expect(usage).toContain('(default: "", choices: "" | single | double)')
+  })
+
   test('an argument with no default has its value in angle brackets too', async () => {
     const usage = await render({ name: { type: 'string', description: 'Name' } })
 
@@ -3064,6 +3088,65 @@ describe('the description of the arguments that a runnable entry with sub-comman
       .map(line => line.trim().split(/\s{2,}/))
     expect(rows).toEqual([['ARGUMENTS ...', 'The arguments of the loaded command']])
   })
+})
+
+describe('the texts of a runnable command with sub-commands', () => {
+  const args = {
+    file: { type: 'positional', description: 'File' },
+    verbose: { type: 'boolean', description: 'Verbose' }
+  } satisfies Args
+
+  function texts(from: string): () => Promise<Record<string, string>> {
+    return () =>
+      Promise.resolve({
+        description: `the description of the ${from}`,
+        'arg:file': `the file of the ${from}`,
+        'arg:verbose': `the option of the ${from}`,
+        examples: `$ app # the ${from}`
+      })
+  }
+
+  const build = define({ name: 'build', run: NOOP })
+  const load = () => ({ args, run: NOOP, resource: texts('loaded command') }) as unknown as Command
+  const definition = { name: 'app', args, resource: texts('definition') }
+
+  test.each<{
+    title: string
+    argv: string[]
+    command: Command
+    subCommands: CliOptions['subCommands']
+  }>([
+    {
+      title: 'an entry',
+      argv: ['--help'],
+      command: lazy(load, definition as Partial<Command>),
+      subCommands: { build }
+    },
+    {
+      title: 'a group',
+      argv: ['app', '--help'],
+      command: define({ name: 'main', run: NOOP }),
+      subCommands: {
+        app: lazy(load, { ...definition, subCommands: { build } } as Partial<Command>)
+      }
+    }
+  ])(
+    'are the ones of the loaded command, not of the definition that the commands section lists: $title',
+    async ({ argv, command, subCommands }) => {
+      const help = (await cli(argv, command, {
+        name: 'app',
+        usageSilent: true,
+        subCommands,
+        plugins: [i18n({ locale: 'en-US' })]
+      }))!
+
+      const own = help.slice(help.indexOf('ARGUMENTS:'))
+      expect(own).toContain('the file of the loaded command')
+      expect(own).toContain('the option of the loaded command')
+      expect(own).toContain('$ app # the loaded command')
+      expect(own).not.toContain('the definition')
+    }
+  )
 })
 
 /**

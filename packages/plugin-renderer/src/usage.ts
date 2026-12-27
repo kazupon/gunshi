@@ -84,36 +84,37 @@ export async function renderUsage<G extends GunshiParams = DefaultGunshiParams>(
   messages.push(...(await renderUsageSection(ctx)), '')
 
   /**
-   * NOTE(kazupon): the description of the arguments that a command with `passthrough` passes on is resolved
-   * before the commands section, as the description of the command is: the section localizes the description
-   * of each command that it lists, which loads the resource of that command under its name. A runnable entry is
-   * listed as its definition, so its definition would otherwise replace the translation of the command that runs.
+   * NOTE(kazupon): the sections after the commands section are rendered before it, as the description of the
+   * command is: the section localizes the description of each command that it lists, which loads the resource
+   * of that command under its name. A runnable entry is listed as its definition, so its definition would
+   * otherwise replace the translations of the command that runs.
    */
+  const sections: string[] = []
+
+  // render positional arguments section, with the row of the arguments that a command with `passthrough`
+  // passes on, when they have a description
   const passthroughDescription = await resolvePassthroughDescription(ctx)
+  if (hasPositionalArgs(ctx.args) || passthroughDescription) {
+    sections.push(...(await renderPositionalArgsSection(ctx, passthroughDescription)), '')
+  }
+
+  // render optional arguments section
+  if (hasOptionalArgs(ctx.args)) {
+    sections.push(...(await renderOptionalArgsSection(ctx)), '')
+  }
+
+  // render examples section
+  const examples = await renderExamplesSection(ctx)
+  if (examples.length > 0) {
+    sections.push(...examples, '')
+  }
 
   // render commands section
   if (await listsCommands(ctx)) {
     messages.push(...(await renderCommandsSection(ctx)), '')
   }
 
-  // render positional arguments section, with the row of the arguments that a command with `passthrough`
-  // passes on, when they have a description
-  if (hasPositionalArgs(ctx.args) || passthroughDescription) {
-    messages.push(...(await renderPositionalArgsSection(ctx, passthroughDescription)), '')
-  }
-
-  // render optional arguments section
-  if (hasOptionalArgs(ctx.args)) {
-    messages.push(...(await renderOptionalArgsSection(ctx)), '')
-  }
-
-  // render examples section
-  const examples = await renderExamplesSection(ctx)
-  if (examples.length > 0) {
-    messages.push(...examples, '')
-  }
-
-  return messages.join('\n')
+  return [...messages, ...sections].join('\n')
 }
 
 /**
@@ -666,7 +667,21 @@ async function generateDefaultDisplayValue<
     extensions: Extensions
   }>
 >(ctx: Readonly<CommandContext<G>>, schema: ArgSchema): Promise<string> {
-  return `${await ctx.extensions[pluginId].text(resolveBuiltInKey('DEFAULT'))}: ${schema.default}`
+  return `${await ctx.extensions[pluginId].text(resolveBuiltInKey('DEFAULT'))}: ${displayValue(schema.default)}`
+}
+
+/**
+ * Display a value of an argument, such as its default
+ *
+ * NOTE(kazupon): a value that cannot be seen, such as an empty string, is written as in JSON: `""` and `[]`.
+ * Without it, `(default: )` reads as a default that is missing.
+ *
+ * @param value - The value
+ * @returns The text of the value
+ */
+function displayValue(value: unknown): string {
+  const text = String(value)
+  return text.trim() === '' ? JSON.stringify(Array.isArray(value) ? value : text) : text
 }
 
 async function resolveDisplayValue<
@@ -695,7 +710,7 @@ async function resolveDisplayValue<
     if (!Array.isArray(schema.choices)) {
       return _default ? `(${_default})` : ''
     }
-    const choices = `${await ctx.extensions[pluginId].text(resolveBuiltInKey('CHOICES'))}: ${schema.choices.join(' | ')}`
+    const choices = `${await ctx.extensions[pluginId].text(resolveBuiltInKey('CHOICES'))}: ${schema.choices.map(displayValue).join(' | ')}`
     return `(${_default ? `${_default}, ${choices}` : choices})`
   }
 

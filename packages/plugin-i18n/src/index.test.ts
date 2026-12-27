@@ -474,6 +474,111 @@ describe('extension: registerGlobalOptionResources', () => {
     })
     expect(outputJa).toContain(debugDescriptionJa)
   })
+
+  describe('the description of the option in the help', () => {
+    const en = 'Turn on the debug output'
+    const ja = 'デバッグ出力を有効にする'
+    const own = 'Enable debug mode'
+
+    // the rows of the option, in the help of a CLI without sub-commands and of one with a sub-command
+    async function describeOption(
+      resources: Record<string, string>,
+      options: Parameters<typeof i18n>[0],
+      resource?: CommandResourceFetcher
+    ): Promise<(string[] | undefined)[]> {
+      const dependencies = [{ id: pluginId, optional: true }] as const
+      const debug = plugin<Record<PluginId, I18nExtension>, 'debug', typeof dependencies>({
+        id: 'debug',
+        dependencies,
+        setup: ctx => {
+          ctx.addGlobalOption('debug', { type: 'boolean', description: own })
+        },
+        onExtension: ctx => {
+          ctx.extensions[pluginId]?.registerGlobalOptionResources('debug', resources)
+        }
+      })
+      const run = () => {}
+      const helps = [undefined, { list: { name: 'list', run } }].map(subCommands =>
+        cli(['--help'], defineI18n({ name: 'app', run, resource }), {
+          name: 'app',
+          usageSilent: true,
+          subCommands,
+          plugins: [i18n(options), debug, renderer(), globals()]
+        })
+      )
+      return (await Promise.all(helps)).map(help =>
+        help
+          ?.split('\n')
+          .find(line => line.includes('--debug'))
+          ?.trim()
+          .split(/ {2,}/)
+      )
+    }
+
+    test.each([
+      { locale: 'ja-JP', en, ja, expected: ja },
+      { locale: 'en-US', en, ja, expected: en },
+      { locale: 'fr', en, ja, expected: en },
+      // without a text for the locale and for the default one, the option describes itself
+      { locale: 'fr', en: undefined, ja, expected: own },
+      { locale: 'en-US', en: undefined, ja, expected: own },
+      { locale: 'fr', en: undefined, ja: undefined, expected: own },
+      // an empty text is no text
+      { locale: 'ja-JP', en, ja: '', expected: en },
+      { locale: 'en-US', en: '', ja, expected: own }
+    ])('$locale, with $en for en-US and $ja for ja-JP', async ({ locale, en, ja, expected }) => {
+      const resources = {
+        ...(en === undefined ? {} : { 'en-US': en }),
+        ...(ja === undefined ? {} : { 'ja-JP': ja })
+      }
+      const row = ['--debug', expected]
+
+      expect(await describeOption(resources, { locale })).toEqual([row, row])
+    })
+
+    test('the text in the resource of the command', async () => {
+      const row = ['--debug', 'アプリのログを詳しくする']
+      const resource = () => ({ description: 'アプリ', 'arg:debug': 'アプリのログを詳しくする' })
+
+      expect(
+        await describeOption({ 'en-US': en, 'ja-JP': ja }, { locale: 'ja-JP' }, resource)
+      ).toEqual([row, row])
+    })
+
+    // the resource that a custom adapter returns is not always one to write to
+    test.each([
+      { adapter: 'freezes the resource it is given', freezes: true, fallsBack: false },
+      { adapter: 'returns the resource of another locale', freezes: false, fallsBack: true }
+    ])('an adapter that $adapter', async ({ freezes, fallsBack }) => {
+      const translationAdapterFactory = (): TranslationAdapter => {
+        const loaded = new Map<string, Record<string, string>>()
+        const read = (locale: string) =>
+          loaded.get(locale) ?? (fallsBack ? loaded.get(DEFAULT_LOCALE) : undefined)
+        return {
+          getResource: read,
+          setResource: (locale, resource) => {
+            loaded.set(locale, freezes ? Object.freeze(resource) : resource)
+          },
+          getMessage: (locale, key) => read(locale)?.[key],
+          translate: (locale, key) => read(locale)?.[key]
+        }
+      }
+
+      for (const [locale, expected] of [
+        ['ja-JP', ja],
+        ['en-US', en],
+        ['fr', en]
+      ]) {
+        const row = ['--debug', expected]
+        const rows = await describeOption(
+          { 'en-US': en, 'ja-JP': ja },
+          { locale, translationAdapterFactory }
+        )
+
+        expect(rows).toEqual([row, row])
+      }
+    })
+  })
 })
 
 describe('the descriptions of the options in the help', () => {
