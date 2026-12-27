@@ -144,7 +144,7 @@ await writeOutputFile('dist/result.json', JSON.stringify({ ok: true }, null, 2))
 
 - Type: `string`
 - Default: `'Show what would be executed without running side effects'`
-- Description: Fallback description for the dry-run global option.
+- Description: Fallback description for the dry-run global option. Without it, a description of `descriptionResources` comes before the default: the `en-US` one, or the first one.
 
 ### `descriptionResources`
 

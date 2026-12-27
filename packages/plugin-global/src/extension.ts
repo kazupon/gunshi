@@ -31,14 +31,14 @@ export interface GlobalExtension {
   /**
    * Show the header of the application.
    *
-   * @returns The header of the application, or `undefined` if the `renderHeader` is not specified.
+   * @returns The header of the application, or `undefined` if `renderHeader` is `null`.
    */
   showHeader: () => Awaitable<string | undefined>
 
   /**
    * Show the usage of the application, with the header as its title. if `--help` option is specified, it will print the usage to the console.
    *
-   * @returns The header and the usage of the application, or `undefined` if the `renderUsage` is not specified.
+   * @returns The header and the usage of the application, or `undefined` if `renderUsage` is `null` or renders nothing.
    */
   showUsage: () => Awaitable<string | undefined>
 
@@ -78,7 +78,7 @@ export function writeVersion(ctx: CommandContextCore<DefaultGunshiParams>, write
  *
  * @param ctx - The command context
  * @param write - The function to print with
- * @returns The header and the usage of the application, or `undefined` if the `renderUsage` is not specified
+ * @returns The header and the usage of the application, or `undefined` if `renderUsage` is `null` or renders nothing
  */
 export async function writeUsage(
   ctx: CommandContextCore<DefaultGunshiParams>,
@@ -134,7 +134,7 @@ export function writeVersionJson(
  *
  * @param ctx - The command context
  * @param write - The function to print with
- * @returns The JSON that is printed, or `undefined` if the `renderUsage` is not specified
+ * @returns The JSON that is printed, or `undefined` if `renderUsage` is `null`
  */
 export async function writeUsageJson(
   ctx: Readonly<CommandContext<DefaultGunshiParams>>,

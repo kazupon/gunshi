@@ -79,15 +79,16 @@ suggestion({
 
 ## Internationalization
 
-The plugin can be combined with `@gunshi/plugin-i18n`, an optional peer dependency that you install in your project to use it.
+The plugin can be combined with `@gunshi/plugin-i18n`, an optional peer dependency that you install in your project to use it, with `@gunshi/resources` for the hint in Japanese.
 The suggestion hint uses the built-in resource key `err:suggestion:did-you-mean`.
 
 ```ts
 import i18n from '@gunshi/plugin-i18n'
 import { suggestion } from '@gunshi/plugin-suggestion'
+import resources from '@gunshi/resources'
 
 await cli(argv, command, {
-  plugins: [i18n({ locale: 'ja-JP' }), suggestion()]
+  plugins: [i18n({ locale: 'ja-JP', builtinResources: resources }), suggestion()]
 })
 ```
 

@@ -71,7 +71,7 @@ export type CommandNotFoundErrorOptions = {
   commandName: string
   /**
    * The names of the commands at the same level, which `@gunshi/plugin-suggestion` offers as "Did you mean".
-   * An internal command is left out, as the help leaves it out.
+   * An internal or a deprecated command is left out, as the help leaves it out.
    */
   candidates?: readonly string[]
   /**
@@ -288,7 +288,7 @@ export class CommandError extends Error {
  * Check whether an error is a {@link CommandNotFoundError}.
  *
  * `instanceof` alone is not enough: `@gunshi/plugin` is bundled with its own copy of this
- * class (`noExternal: ['gunshi/plugin']`), so an error thrown by `gunshi` is never an instance
+ * class (`alwaysBundle` in its `vite.config.ts`), so an error thrown by `gunshi` is never an instance
  * of the class a plugin imports. Errors from another copy are recognized through the
  * `Symbol.for('gunshi.CommandNotFoundError')` brand, which does not depend on `error.name`.
  *

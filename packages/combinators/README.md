@@ -8,7 +8,7 @@
 This package provides composable factory functions for building type-safe argument schemas.
 
 - **Base combinators**: `string`, `number`, `integer`, `float`, `boolean`, `choice`, `positional`, `combinator`
-- **Modifier combinators**: `required`, `unrequired`, `withDefault`, `multiple`, `short`, `describe`, `map`
+- **Modifier combinators**: `required`, `unrequired`, `withDefault`, `multiple`, `short`, `describe`, `hidden`, `deprecated`, `map`
 - **Schema combinators**: `args`, `merge`, `extend`
 
 <!-- eslint-disable markdown/no-missing-label-refs -->
@@ -36,6 +36,8 @@ bun add @gunshi/combinators
 ```
 
 ## 🚀 Usage
+
+This example also needs `@gunshi/definition`:
 
 ```ts
 import { define } from '@gunshi/definition'

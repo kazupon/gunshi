@@ -33,7 +33,7 @@ import type { CliEntry, EntryCommandable, EntryParams, NoInferParams } from './e
  * @param args - Command line arguments
  * @param entry - A {@link Command | entry command}, an {@link CommandRunner | inline command runner}, or a {@link LazyCommand | lazily-loaded command}
  * @param options - A {@link CliOptions | CLI options}
- * @returns A rendered usage or undefined. if you will use {@linkcode CliOptions.usageSilent} option, it will return rendered usage string.
+ * @returns The string that the command returns, or the text of the help or of the version that the global options plugin prints, otherwise `undefined`. With {@linkcode CliOptions.usageSilent}, that text is returned without being printed.
  * It is also `undefined` when the arguments fail validation and the errors are reported to stderr (see {@linkcode CliOptions.renderValidationErrors}).
  */
 export async function cli<A extends Args = Args>(
@@ -59,7 +59,7 @@ export async function cli<A extends Args = Args>(
  * @param args - Command line arguments
  * @param entry - A {@link Command | entry command}, an {@link CommandRunner | inline command runner}, or a {@link LazyCommand | lazily-loaded command}
  * @param options - A {@link CliOptions | CLI options}
- * @returns A rendered usage or undefined. if you will use {@linkcode CliOptions.usageSilent} option, it will return rendered usage string.
+ * @returns The string that the command returns, or the text of the help or of the version that the global options plugin prints, otherwise `undefined`. With {@linkcode CliOptions.usageSilent}, that text is returned without being printed.
  * It is also `undefined` when the arguments fail validation and the errors are reported to stderr (see {@linkcode CliOptions.renderValidationErrors}).
  */
 export async function cli<G extends GunshiParamsConstraint>(
@@ -76,7 +76,7 @@ export async function cli<G extends GunshiParamsConstraint>(
  * @param args - Command line arguments
  * @param entry - A {@link Command | entry command}, an {@link CommandRunner | inline command runner}, or a {@link LazyCommand | lazily-loaded command}
  * @param options - A {@link CliOptions | CLI options}
- * @returns A rendered usage or undefined. if you will use {@linkcode CliOptions.usageSilent} option, it will return rendered usage string.
+ * @returns The string that the command returns, or the text of the help or of the version that the global options plugin prints, otherwise `undefined`. With {@linkcode CliOptions.usageSilent}, that text is returned without being printed.
  * It is also `undefined` when the arguments fail validation and the errors are reported to stderr (see {@linkcode CliOptions.renderValidationErrors}).
  */
 export async function cli<
@@ -96,7 +96,7 @@ export async function cli<
  * @param args - Command line arguments
  * @param entry - A {@link Command | entry command}, an {@link CommandRunner | inline command runner}, or a {@link LazyCommand | lazily-loaded command}
  * @param options - A {@link CliOptions | CLI options}
- * @returns A rendered usage or undefined. if you will use {@linkcode CliOptions.usageSilent} option, it will return rendered usage string.
+ * @returns The string that the command returns, or the text of the help or of the version that the global options plugin prints, otherwise `undefined`. With {@linkcode CliOptions.usageSilent}, that text is returned without being printed.
  * It is also `undefined` when the arguments fail validation and the errors are reported to stderr (see {@linkcode CliOptions.renderValidationErrors}).
  */
 export async function cli<G extends GunshiParams = DefaultGunshiParams>(
@@ -119,7 +119,7 @@ export async function cli<G extends GunshiParams = DefaultGunshiParams>(
  * @param args - Command line arguments
  * @param entry - A command-like object (command, command runner, or lazy command)
  * @param options - A {@link CliOptions | CLI options}
- * @returns A rendered usage or undefined. if you will use {@linkcode CliOptions.usageSilent} option, it will return rendered usage string.
+ * @returns The string that the command returns, or the text of the help or of the version that the global options plugin prints, otherwise `undefined`. With {@linkcode CliOptions.usageSilent}, that text is returned without being printed.
  * It is also `undefined` when the arguments fail validation and the errors are reported to stderr (see {@linkcode CliOptions.renderValidationErrors}).
  */
 export async function cli(
@@ -136,7 +136,7 @@ export async function cli(
  * @param args - Command line arguments
  * @param entry - A {@link Command | entry command}, an {@link CommandRunner | inline command runner}, or a {@link LazyCommand | lazily-loaded command}
  * @param options - A {@link CliOptions | CLI options}
- * @returns A rendered usage or undefined. if you will use {@linkcode CliOptions.usageSilent} option, it will return rendered usage string.
+ * @returns The string that the command returns, or the text of the help or of the version that the global options plugin prints, otherwise `undefined`. With {@linkcode CliOptions.usageSilent}, that text is returned without being printed.
  * It is also `undefined` when the arguments fail validation and the errors are reported to stderr (see {@linkcode CliOptions.renderValidationErrors}).
  */
 export async function cli<G extends GunshiParams = DefaultGunshiParams>(

@@ -25,11 +25,15 @@ bun add @gunshi/plugin-global
 
 ## 🚀 Usage
 
-```ts
-import global from '@gunshi/plugin-global'
-import { cli } from 'gunshi'
+This example also needs `@gunshi/bone`, `@gunshi/definition` and `@gunshi/plugin-renderer`:
 
-const command = {
+```ts
+import { cli } from '@gunshi/bone'
+import { define } from '@gunshi/definition'
+import global from '@gunshi/plugin-global'
+import renderer from '@gunshi/plugin-renderer'
+
+const command = define({
   name: 'my-command',
   args: {
     target: {
@@ -40,13 +44,14 @@ const command = {
   run: ctx => {
     console.log(`Processing ${ctx.values.target}`)
   }
-}
+})
 
 await cli(process.argv.slice(2), command, {
   name: 'my-cli',
   version: '1.0.0',
   plugins: [
-    global() // Adds --help and --version options
+    global(), // Adds --help and --version options
+    renderer() // Renders the help that --help prints
   ]
 })
 ```
@@ -54,7 +59,7 @@ await cli(process.argv.slice(2), command, {
 <!-- eslint-disable markdown/no-missing-label-refs -->
 
 > [!TIP]
-> This plugin is installed in gunshi **by default**. You don't need to explicitly add it unless you've disabled default plugins.
+> This plugin is installed in gunshi **by default**. Add it yourself only to the `cli()` of `@gunshi/bone`, which has no plugins.
 
 <!-- eslint-enable markdown/no-missing-label-refs -->
 
@@ -143,19 +148,19 @@ Available extensions:
 
 - **`showVersion(): string`**: Display the application version. Returns `'unknown'` if no version is specified in the CLI configuration.
 
-- **`showHeader(): Awaitable<string | undefined>`**: Display the application header. Returns `undefined` if no `renderHeader` function is provided in the CLI configuration.
+- **`showHeader(): Awaitable<string | undefined>`**: Display the application header. Returns `undefined` if `renderHeader` is `null`.
 
-- **`showUsage(): Awaitable<string | undefined>`**: Display the command usage information, with the header as its title. This is automatically called when `--help` is used. Returns `undefined` if no `renderUsage` function is provided.
+- **`showUsage(): Awaitable<string | undefined>`**: Display the command usage information, with the header as its title. This is automatically called when `--help` is used. Returns `undefined` if `renderUsage` is `null`, or if nothing renders the usage, as without `@gunshi/plugin-renderer`.
 
 - **`showValidationErrors(error: AggregateError): Awaitable<string | undefined>`**: Display validation errors when argument validation fails. The rendered message is printed to stderr, unless it is empty or `usageSilent` is set. Returns `undefined` if `renderValidationErrors` is null.
 
 ### Usage Example
 
 ```ts
-import global, { pluginId as globalId } from '@gunshi/plugin-global'
-import { cli } from 'gunshi'
+import { pluginId as globalId } from '@gunshi/plugin-global'
+import { cli, define } from 'gunshi'
 
-const command = {
+const command = define({
   name: 'deploy',
   run: async ctx => {
     // Access global extensions
@@ -165,16 +170,15 @@ const command = {
     await showHeader()
 
     // Manually show version if needed
-    console.log(`Deploying with CLI version: ${showVersion()}`)
+    showVersion()
 
     // Your command logic here...
   }
-}
+})
 
 await cli(process.argv.slice(2), command, {
   name: 'deploy-cli',
   version: '2.1.0',
-  plugins: [global()],
 
   // Optional: Custom header renderer
   renderHeader: async () => {

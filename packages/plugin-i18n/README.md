@@ -107,7 +107,7 @@ The i18n plugin has an optional dependency on the `g:global` plugin:
 This means:
 
 - If you're using the globals plugin (which adds `--help` and `--version` options), the i18n plugin will automatically handle their translations
-- The translations for "Display this help message" and "Display this version" will be available in your configured locale
+- The translations for "Display this help message" and "Display this version" are the `help` and `version` keys of the built-in resources of your configured locale, which you give with [`builtinResources`](#builtinresources). Without them, the messages are in English
 - You can override these translations by providing your own `help` and `version` keys in your built-in resources
 - The description of `--json` of a command that spreads `jsonArgs` ("Output the result as JSON") is translated by the `json` key of the built-in resources in the same way, unless the resource of the command has its own `arg:json` or the command gives the argument another description
 - An argument that a command declares under the name of a global option, such as `version`, is the command's own: it keeps the description that the command gives it, and is translated by the resource of the command
@@ -115,14 +115,12 @@ This means:
 Example with globals plugin:
 
 ```ts
-import { cli } from 'gunshi'
+import { cli } from 'gunshi' // includes the globals plugin, which adds --help and --version options
 import i18n from '@gunshi/plugin-i18n'
-import globals from '@gunshi/plugin-global' // need install `@gunshi/plugin-global`
 import jaJPResource from '@gunshi/resources/ja-JP' with { type: 'json' } // need install `@gunshi/resources`
 
 await cli(args, command, {
   plugins: [
-    globals(), // Adds --help and --version options
     i18n({
       locale: 'ja-JP',
       builtinResources: {
@@ -160,6 +158,12 @@ const greetCommand = defineI18n({
         }
       }
       // other locales ...
+      default: {
+        return {
+          description: 'Greet someone',
+          'arg:name': 'Name to greet'
+        }
+      }
     }
   },
   run: ctx => {
@@ -174,7 +178,7 @@ The difference from the `define` function is that you can define a `resource` op
 
 Define an i18n-aware command with types
 
-This helper function allows specifying the type parameter of `GunshiParams` while inferring the `Args` type, `ExtendContext` type from the definition.
+This helper function allows specifying the type parameter of `GunshiParams` while inferring the `Args` type from the definition.
 
 ```ts
 import { defineI18nWithTypes } from '@gunshi/plugin-i18n'
@@ -196,6 +200,12 @@ const greetCommand = defineI18nWithTypes<{ extensions: MyExtensions }>()({
         }
       }
       // other locales ...
+      default: {
+        return {
+          description: 'Greet someone',
+          'arg:name': 'Name to greet'
+        }
+      }
     }
   },
   run: ctx => {
@@ -263,9 +273,9 @@ The i18n plugin internally uses different key prefixes to organize translations:
 
 - Built-in keys use `_:` prefix (e.g., `_:USAGE`, `_:OPTIONS`)
 - Argument keys use `arg:` prefix (e.g., `arg:file`, `arg:verbose`)
-- Command-specific keys can be namespaced with command name
+- The keys of the resource of a command are namespaced with the name of the command (e.g., `deploy:start`, `deploy:arg:environment`)
 
-While the `translate` function accepts keys without prefixes in most cases, using these helpers ensures:
+The `translate` function takes a key with its prefix and its namespace. It does not find the `start` of the resource of `deploy` under `start` alone, and returns an empty string. Using these helpers ensures:
 
 - Consistent key resolution across your application
 - Proper namespacing when using sub-commands
@@ -306,7 +316,7 @@ const createCommand = defineI18nWithTypes<{ extensions: { [i18nId]: I18nExtensio
 
     // Using helpers for explicit control
     const envKey = resolveArgKey('environment', ctx.name)
-    console.log(translate(envKey)) // Same as translate('arg:environment')
+    console.log(translate(envKey)) // Same as translate('deploy:arg:environment')
 
     // Useful when building dynamic keys
     const args = ['environment', 'force']
@@ -357,9 +367,9 @@ When defining your localization resources (either directly in the `resource` fun
 - **Argument and Option Descriptions**: Keys for the descriptions of both command arguments (positional args) and options **must** be prefixed with `arg:`. For example:
   - For an argument named `file`: use `arg:file`
   - For an option named `verbose`: use `arg:verbose`
-  - **Negatable Argument Descriptions**: For boolean options (e.g., `--verbose`), Gunshi automatically generates a description for the negatable version (e.g., `--no-verbose`) using the built-in `NEGATABLE` key (e.g., "Negate --verbose"). To provide a custom translation for a specific negatable option, use the pattern `arg:no-<optionName>`, for example, `arg:no-verbose`.
+  - **Negatable Argument Descriptions**: For boolean options with `negatable: true` (e.g., `--verbose`), Gunshi automatically generates a description for the negatable version (e.g., `--no-verbose`) using the built-in `NEGATABLE` key (e.g., "Negate --verbose"). To provide a custom translation for a specific negatable option, use the pattern `arg:no-<optionName>`, for example, `arg:no-verbose`.
 - **Custom Keys**: Any other keys you define for custom translation messages (like greetings, error messages, etc.) do not require a prefix and can be named freely (e.g., `informal_greeting`, `error_file_not_found`).
-- **Built-in Keys**: Keys for built-in functionalities are handled by Gunshi's default locales. The complete list includes:
+- **Built-in Keys**: Keys for built-in functionalities are handled by Gunshi's default locales. The README of [`@gunshi/resources`](https://github.com/kazupon/gunshi/tree/main/packages/resources#-built-in-keys) has the complete list. The main ones are:
   - `USAGE` - Usage section header
   - `OPTIONS` - Options section header
   - `ARGUMENTS` - Arguments section header
@@ -368,11 +378,11 @@ When defining your localization resources (either directly in the `resource` fun
   - `FORMORE` - Footer text for additional help
   - `NEGATABLE` - Description of the negated form of an option, which places the option with `{$option}` (e.g., "Negate --verbose"). A text without `{$option}` has the option put after it
   - `DEFAULT` - Prefix for default values (e.g., "default: 5")
-  - `CHOICES` - Prefix for available choices (e.g., "choices: red, green, blue")
+  - `CHOICES` - Prefix for available choices (e.g., "choices: red | green | blue")
   - `help` - Description for the help option ("Display this help message")
   - `version` - Description for the version option ("Display this version")
 
-  Internally, these keys are prefixed with `_:` (e.g., `_:USAGE`, `_:OPTIONS`), but you don't need to use this prefix directly. When overriding built-in translations in your resources, use the key names without the prefix (e.g., providing your own translation for `NEGATABLE`, not `_:NEGATABLE`). Additionally, custom keys are automatically namespaced with the command name in sub-command contexts (e.g., `deploy:informal_greeting` for a 'deploy' command).
+  Internally, these keys are prefixed with `_:` (e.g., `_:USAGE`, `_:OPTIONS`), but you don't need to use this prefix directly. When overriding built-in translations in [`builtinResources`](#builtinresources), use the key names without the prefix (e.g., providing your own translation for `NEGATABLE`, not `_:NEGATABLE`). Additionally, custom keys are automatically namespaced with the name of the command (e.g., `deploy:informal_greeting` for a 'deploy' command).
 
 Here's an example illustrating the convention:
 
@@ -384,7 +394,7 @@ const command = defineI18n({
   name: 'my-command',
   args: {
     target: { type: 'string' },
-    verbose: { type: 'boolean' }
+    verbose: { type: 'boolean', negatable: true }
   },
   resource: locale => {
     // Example for 'en-US' locale
@@ -506,7 +516,7 @@ await cli(args, command, {
 - Built-in resource keys are internally prefixed with `_:` (e.g., `_:USAGE`, `_:OPTIONS`)
 - This prefix is handled automatically - you don't need to use it when overriding built-in translations
 - Argument keys use the `arg:` prefix as documented
-- Custom keys can be namespaced with the command name when in sub-command context (e.g., `deploy:custom_message` for a 'deploy' command)
+- Custom keys are namespaced with the name of the command (e.g., `deploy:custom_message` for a 'deploy' command)
 - Use the exported helper functions (`resolveKey`, `resolveArgKey`, `resolveBuiltInKey`) to generate properly prefixed keys programmatically
 
 ## 🔤 Translation Interpolation
@@ -587,18 +597,19 @@ When you provide a custom translation adapter:
    - Calls the resource function to get translations
    - Passes them to your adapter via `setResource(locale, resource)`
 3. **Translation**: When `translate()` is called:
-   - The plugin delegates to your adapter's `translate()` method
+   - The plugin delegates to your adapter's `translate()` method, except for the built-in keys (e.g., `_:USAGE`), whose messages it takes from the built-in resources
    - Your adapter handles interpolation and formatting
    - Returns the translated string or `undefined` if not found
 
 ### Custom Case: Integrating with Intlify (Vue I18n Core)
 
-[Intlify](https://github.com/intlify/core) is the core of Intlify (Vue I18n), but it can be used independently. Here's how to create a translation adapter for Intlify:
+[Intlify](https://github.com/intlify/vue-i18n/tree/master/packages/core) is the core of Intlify (Vue I18n), but it can be used independently. Here's how to create a translation adapter for Intlify:
 
 ```ts
 import { cli } from 'gunshi'
 import i18n, { defineI18nWithTypes, pluginId as i18nId, resolveKey } from '@gunshi/plugin-i18n'
 import {
+  compile,
   createCoreContext,
   getLocaleMessage,
   NOT_RESOLVED,
@@ -633,7 +644,8 @@ class IntlifyTranslation {
     this.#context = createCoreContext({
       locale,
       fallbackLocale,
-      messages
+      messages,
+      messageCompiler: compile
     })
   }
 

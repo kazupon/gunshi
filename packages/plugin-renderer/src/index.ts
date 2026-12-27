@@ -3,8 +3,9 @@
  *
  * @example
  * ```js
+ * import { cli } from '@gunshi/bone'
+ * import global from '@gunshi/plugin-global'
  * import renderer from '@gunshi/plugin-renderer'
- * import { cli } from 'gunshi'
  *
  * const entry = (ctx) => {
  *   // ...
@@ -14,6 +15,7 @@
  *   // ...
  *
  *   plugins: [
+ *     global(),
  *     renderer()
  *   ],
  *

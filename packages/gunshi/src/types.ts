@@ -214,10 +214,10 @@ export interface CommandEnvironment<G extends GunshiParamsConstraint = DefaultGu
    *
    * Output that must still appear — machine-readable results for an agent, warnings for the
    * CLI author — should use `console.log` / `console.warn`, not `ctx.log`. A command that spreads
-   * `jsonArgs` and is given `--json` prints its result, and its errors, as JSON even with it.
+   * `jsonArgs` and is given `--json` prints its result, and the errors that it throws, as JSON even with it.
    *
-   * The validation errors, and a `CommandError` that the command throws, are not printed either, so
-   * `cli()` rejects with them, for the caller to report them.
+   * The validation errors, and without `--json` a `CommandError` that the command throws, are not printed
+   * either, so `cli()` rejects with them, for the caller to report them.
    *
    * @default false
    * @see {@linkcode CliOptions.usageSilent}
@@ -386,10 +386,10 @@ export interface CliOptions<G extends GunshiParamsConstraint = DefaultGunshiPara
    *
    * Output that must still appear — machine-readable results for an agent, warnings for the
    * CLI author — should use `console.log` / `console.warn`, not `ctx.log`. A command that spreads
-   * `jsonArgs` and is given `--json` prints its result, and its errors, as JSON even with it.
+   * `jsonArgs` and is given `--json` prints its result, and the errors that it throws, as JSON even with it.
    *
-   * The validation errors, and a `CommandError` that the command throws, are not printed either, so
-   * `cli()` rejects with them, for the caller to report them (see
+   * The validation errors, and without `--json` a `CommandError` that the command throws, are not printed
+   * either, so `cli()` rejects with them, for the caller to report them (see
    * {@linkcode CliOptions.renderValidationErrors}). The exit code is left alone.
    *
    * @default false
@@ -560,12 +560,12 @@ export type CommandCallMode = 'entry' | 'subCommand' | 'unexpected'
 export interface CommandContext<G extends GunshiParamsConstraint = DefaultGunshiParams> {
   /**
    * Command name, that is the command that is executed.
-   * The command name is same {@linkcode CommandEnvironment.name}.
+   * The name of the CLI is {@linkcode CommandEnvironment.name}.
    */
   name: string | undefined
   /**
    * Command description, that is the description of the command that is executed.
-   * The command description is same {@linkcode CommandEnvironment.description}.
+   * The description of the CLI is {@linkcode CommandEnvironment.description}.
    */
   description: string | undefined
   /**
@@ -574,8 +574,8 @@ export interface CommandContext<G extends GunshiParamsConstraint = DefaultGunshi
    */
   env: Readonly<CommandEnvironment<G>>
   /**
-   * Command arguments, that is the arguments of the command that is executed.
-   * The command arguments is same {@linkcode Command.args}.
+   * Command arguments, that is the schemas of the arguments of the command that is executed.
+   * They are {@linkcode Command.args}, with the global options that plugins add.
    */
   args: ExtractArgs<G>
 
@@ -757,7 +757,8 @@ export interface RenderingOptions<G extends GunshiParamsConstraint = DefaultGuns
 export interface Command<G extends GunshiParamsConstraint = DefaultGunshiParams> {
   /**
    * Command name.
-   * It's used to find command line arguments to execute from sub commands, and it's recommended to specify.
+   * It's used to describe the command in usage and it's recommended to specify. In an object or a `Map` of
+   * sub-commands, the key of the command is what runs it, so give both the same name.
    */
   name?: string
   /**
@@ -789,7 +790,7 @@ export interface Command<G extends GunshiParamsConstraint = DefaultGunshiParams>
   run?: CommandRunner<G>
   /**
    * Whether to convert the camel-case style argument name to kebab-case.
-   * If you will set to `true`, All {@linkcode Command.args} names will be converted to kebab-case.
+   * If you will set to `true`, the options of all {@linkcode Command.args} will be named in kebab-case.
    */
   toKebab?: boolean
   /**

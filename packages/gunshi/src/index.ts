@@ -1,7 +1,7 @@
 /**
  * gunshi cli entry point.
  *
- * This entry point exports the bellow APIs and types:
+ * This entry point exports the below APIs and types:
  * - `cli`: The main CLI function to run the command, included `global options` and `usage renderer` built-in plugins.
  * - `define`: A function to define a command.
  * - `defineWithTypes`: A function to define a command with specific type parameters.

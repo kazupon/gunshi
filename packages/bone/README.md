@@ -5,7 +5,7 @@
 
 > gunshi minimum
 
-This package exports the bellow APIs and types.
+This package exports the below APIs and types.
 
 - `cli`: The main CLI function to run the command, **not included `@gunshi/plugin-global` and `@gunshi/plugin-renderer` built-in plugins**.
 - some basic type definitions only.
@@ -40,8 +40,10 @@ bun add @gunshi/bone
 
 ## 🚀 Usage
 
+This example also needs `@gunshi/plugin-global`, `@gunshi/plugin-renderer` and `@gunshi/plugin-i18n`:
+
 ```js
-import { cli } from 'gunshi/bone'
+import { cli } from '@gunshi/bone'
 import global from '@gunshi/plugin-global'
 import renderer from '@gunshi/plugin-renderer'
 import i18n from '@gunshi/plugin-i18n'
