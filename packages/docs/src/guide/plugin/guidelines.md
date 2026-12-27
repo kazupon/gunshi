@@ -408,7 +408,7 @@ extension: () => {
     },
 
     cleanup: async () => {
-      // `allSettled`: a connection that fails to close does not hide the error of the command
+      // `allSettled` ignores an error of `close()`, so that it does not hide the error of the command
       await Promise.allSettled(connections.map(c => c.close()))
       connections.length = 0
     }
@@ -428,7 +428,7 @@ setup: ctx => {
 }
 ```
 
-The decorator covers the command, but not the [hooks](../advanced/command-hooks.md) of `cli()`, such as `onAfterCommand`, which runs after it. A hook that opens a connection closes it itself.
+The decorator covers the command, but not the [hooks](../advanced/command-hooks.md) of `cli()` that run after it, such as `onAfterCommand`. A hook that opens a connection closes it itself.
 
 ### Handle Process Signals
 

@@ -1,6 +1,6 @@
 import { cli, define } from 'gunshi'
 import { createCommandContext } from 'gunshi/plugin'
-import { describe, expect, test, vi } from 'vitest'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 import { commandDecorator, headerRendererDecorator } from './decorators.ts'
 import {
   debuggablePlugin,
@@ -128,6 +128,11 @@ describe('extension methods', () => {
 })
 
 describe('async extension', () => {
+  // Put back what `vi.spyOn` replaced, also when a test fails
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
   test('extension factory loads configuration', async () => {
     const loadConfig = vi.fn().mockReturnValue({
       apiUrl: 'https://api.example.com',
@@ -325,6 +330,10 @@ describe('plugin integration', () => {
 })
 
 describe('plugin interactions', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
   test('uses logger when available', async () => {
     const command = { name: 'test', description: 'Test', run: vi.fn() }
 
