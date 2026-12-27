@@ -4107,7 +4107,9 @@ describe('two arguments of a command that are written the same', () => {
 
       await expect(
         cli(['user', 'ad'], main, { ...base, subCommands: { user } })
-      ).rejects.toMatchObject({ errors: [{ message: 'Command not found: ad' }] })
+      ).rejects.toMatchObject({
+        errors: [{ message: 'Command not found: ad', candidates: ['add'] }]
+      })
       expect(warn).not.toHaveBeenCalled()
     })
 
