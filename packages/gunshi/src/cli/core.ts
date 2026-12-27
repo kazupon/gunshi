@@ -120,11 +120,42 @@ export async function cliCore<G extends GunshiParamsConstraint = DefaultGunshiPa
 
   const tokens = parseArgs(argv)
 
-  const selection = resolveCommandSelection(tokens, entry, cliOptions, pluginContext.globalOptions)
+  // Keep the declaration tree used for the routing. The rendering environment below intentionally
+  // exposes only the current level, so it must not become the routing root.
+  const routingOptions = Object.assign(create<InternalCliOptions<G>>(), cliOptions, {
+    subCommands: new Map(cliOptions.subCommands)
+  }) as InternalCliOptions<G>
+
+  /**
+   * NOTE(kazupon): an entry command without `run` only groups the sub-commands given to `cli()`, so its name leads
+   * to them, as when it declares them itself. They are put under it in the tree of the routing only: a plugin that
+   * walks the commands of the CLI would find each of them twice.
+   */
+  if (
+    initialSubCommands.size > 0 &&
+    typeof entryCommand === 'object' &&
+    entryCommand.run == null &&
+    !entryCommand.subCommands
+  ) {
+    const entryName = resolveEntryName(entryCommand)
+    const subCommands = new Map(initialSubCommands)
+    subCommands.delete(entryName)
+    routingOptions.subCommands.set(
+      entryName,
+      Object.assign(create<Command<G>>(), entryCommand, { subCommands }) as Command<G>
+    )
+  }
+
+  const selection = resolveCommandSelection(
+    tokens,
+    entry,
+    routingOptions,
+    pluginContext.globalOptions
+  )
   const resolved = selection.context
   const { commandName: name, command, callMode, commandPath, depth, levelSubCommands } = resolved
   if (commandPath.length > 0) {
-    assertNoChildWithParentName(commandPath, cliOptions.subCommands)
+    assertNoChildWithParentName(commandPath, routingOptions.subCommands)
   }
 
   let targetCommand = command
@@ -151,14 +182,8 @@ export async function cliCore<G extends GunshiParamsConstraint = DefaultGunshiPa
     additionalValidationErrors.push(createCommandNotFoundError(resolved))
   }
 
-  // Keep the declaration tree used for post-load consistency checks. The rendering environment
-  // below intentionally exposes only the current level, so it must not become the routing root.
-  const routingOptions = Object.assign(create<InternalCliOptions<G>>(), cliOptions, {
-    subCommands: new Map(cliOptions.subCommands)
-  }) as InternalCliOptions<G>
-
   // override subCommands with level-specific sub-commands for rendering
-  if (targetLevelSubCommands) {
+  if (targetLevelSubCommands && targetLevelSubCommands !== routingOptions.subCommands) {
     cliOptions.subCommands = targetLevelSubCommands
   }
 

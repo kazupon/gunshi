@@ -931,6 +931,38 @@ describe('--json given to a command that does not spread jsonArgs', () => {
     ])
   })
 
+  test('with strict, the message of the errors is not the one of the unknown --json', async () => {
+    captureOutput()
+    const unknown = (name: string) =>
+      new ArgsValidationError(`Unknown option: --${name}`, {
+        code: ArgsValidationErrorKeys.unknownOption,
+        values: { rawName: `--${name}`, name }
+      })
+    const required = new ArgsValidationError("Option '--name' is required", {
+      code: ArgsValidationErrorKeys.requiredOption,
+      values: { rawName: '--name', name: 'name' }
+    })
+    const [json, nope] = [unknown('json'), unknown('nope')]
+
+    // the core takes the message from the first error that it adds to those of the parser
+    for (const [given, message, expected] of [
+      [[required, json, nope], json.message, 'Unknown option: --nope'],
+      [[json, json, nope], json.message, 'Unknown option: --nope'],
+      [[nope, json], nope.message, 'Unknown option: --nope']
+    ] as const) {
+      const { ctx } = await createRun({
+        args: {},
+        values: {},
+        validationError: new AggregateError(given, message)
+      })
+
+      const error = (await catchError(() => decorator(() => {})(ctx))) as AggregateError
+
+      expect(error.errors).toEqual(given.filter(item => item !== json))
+      expect(error.message).toBe(expected)
+    }
+  })
+
   test('with strict, --json=false is an unknown option for humans, as before', async () => {
     const output = captureOutput()
     const renderValidationErrors = vi.fn<() => Promise<string>>(() =>
