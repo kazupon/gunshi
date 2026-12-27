@@ -39,7 +39,7 @@ export interface LoggerExtension {
 **Key principles:**
 
 - Literal types (`as const`) enable TypeScript to track specific plugin IDs
-  - Without `as const`, TypeScript widens the type to `string`, losing the specific ID value
+  - Without `as const`, TypeScript may widen the type to `string`, such as in `{ id: pluginId }`, losing the specific ID value
   - Literal types allow TypeScript to infer the exact key when accessing `ctx.extensions['mycompany:logger']`
   - This enables autocomplete for available extensions and compile-time validation of plugin ID references
 - Exported types allow other plugins and commands to reference your plugin
@@ -77,7 +77,7 @@ Each parameter serves a specific purpose:
 While TypeScript can infer some types automatically, explicitly specifying all four type parameters provides several critical benefits:
 
 1. **Complete Type Safety**: Ensures that dependency access in your extension is fully typed
-2. **Compile-time Validation**: Catches plugin ID mismatches and missing dependencies before runtime
+2. **Compile-time Validation**: Catches plugin ID mismatches, and the use of extensions that are not among the dependencies, before runtime
 3. **Better IntelliSense**: Provides accurate autocompletion for `ctx.extensions` access
 4. **Clear API Contracts**: Makes plugin dependencies and provided extensions explicit
 
@@ -124,7 +124,7 @@ Without explicit type parameters:
 
 - Dependencies are not type-checked against actual usage
 - Extension access returns `any` type, losing all type safety
-- Plugin IDs are treated as generic strings rather than literal types
+- Dependency IDs are treated as generic strings rather than literal types
 - No compile-time validation of plugin interactions
 
 ## Progressive Type Safety Examples
@@ -370,7 +370,7 @@ export type PluginId = typeof pluginId
 
 export interface ApiExtension {
   get: <T = unknown>(endpoint: string) => Promise<T>
-  post: <T = unknown>(endpoint: string, data: unknown) => Promise<T>
+  post: <T = unknown>(endpoint: string, data: Record<string, unknown>) => Promise<T>
   delete: (endpoint: string) => Promise<void>
 }
 ```
@@ -479,7 +479,7 @@ await cli(process.argv.slice(2), fetchCommand, {
   name: 'my-cli',
   version: '1.0.0',
   plugins: [
-    // Dependencies must be registered first
+    // In any order: Gunshi loads the dependencies first
     logger(),
     auth({ token: process.env.API_TOKEN }),
     api('https://api.example.com')
@@ -497,7 +497,7 @@ await cli(process.argv.slice(2), fetchCommand, {
 When executed, the plugins work together seamlessly:
 
 ```sh
-API_TOKEN=xxx npx tsx cli.ts fetch --endpoint /users
+API_TOKEN=xxx npx tsx cli.ts --endpoint /users
 [LOG] GET https://api.example.com/users
 [
   {
@@ -510,7 +510,7 @@ API_TOKEN=xxx npx tsx cli.ts fetch --endpoint /users
   }
 ]
 
-API_TOKEN=xxx npx tsx cli.ts fetch --endpoint /users/1
+API_TOKEN=xxx npx tsx cli.ts --endpoint /users/1
 [LOG] GET https://api.example.com/users/1
 {
   "id": 1,

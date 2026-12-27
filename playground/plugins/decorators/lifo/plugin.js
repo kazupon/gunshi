@@ -21,7 +21,7 @@ export default plugin({
       return result
     })
 
-    // Registered third (executes first!)
+    // Registered third (the innermost wrapper)
     ctx.decorateCommand(runner => async ctx => {
       console.log('Decorator C: before')
       const result = await runner(ctx)

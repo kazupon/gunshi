@@ -65,7 +65,7 @@ Understanding when and how extensions are created is crucial for effective plugi
 During command execution, extensions go through three distinct phases:
 
 1. **Extension Creation (Step H)**: The `extension` factory function is called to create each plugin's extension
-2. **Post-Extension Hook (Step H)**: The `onExtension` callback is executed after all extensions are created
+2. **Post-Extension Hook (Step H)**: The `onExtension` callback of each plugin is executed right after its extension is created
 3. **Command Execution (Step I)**: The actual command runs with all extensions available
 
 The following diagram illustrates the relationship between `extension` and `onExtension`:
@@ -138,7 +138,7 @@ The `extension` factory function is called during Step H to create an extension 
 
 - Create fresh instances for each command execution
 - Access parsed arguments and command information
-- Access extensions from dependent plugins
+- Access the extensions of the plugins it depends on
 - Initialize resources synchronously or asynchronously
 - Return methods and properties for other plugins and commands to use
 
@@ -173,14 +173,13 @@ export default plugin({
 
 ### The `onExtension` Hook
 
-The `onExtension` callback runs after all extensions are created and attached to the context. This is where you can:
+The `onExtension` callback runs right after the extension of the plugin is created and attached to the context, before the extensions of the plugins that come later. This is where you can:
 
 - Access your own extension via `ctx.extensions`
-- Interact with other plugin extensions
-- Perform initialization that depends on the complete context
+- Interact with the extensions of the plugins that the plugin depends on
 - Set up resources needed before command execution
 
-```ts [database.ts]
+```js [database.js]
 import { plugin } from 'gunshi/plugin'
 
 export default plugin({
@@ -194,7 +193,7 @@ export default plugin({
     const pool = createPool()
 
     return {
-      query: (sql: string) => pool.query(sql),
+      query: sql => pool.query(sql),
       connect: () => pool.connect(),
       disconnect: () => pool.disconnect()
     }
@@ -202,7 +201,7 @@ export default plugin({
 
   onExtension: async (ctx, cmd) => {
     // Called during Step H: Execute onExtension
-    // All extensions are now available
+    // The extensions of this plugin and of its installed dependencies are now available
 
     // Access your own extension
     const db = ctx.extensions.database

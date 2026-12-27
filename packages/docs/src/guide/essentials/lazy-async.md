@@ -17,7 +17,7 @@ This guide shows you how to use Gunshi's lazy loading and asynchronous execution
 
 Lazy loading provides immediate improvements to your CLI application:
 
-- **Faster Startup Time**: Commands are only loaded when actually executed, not when displaying help or running other commands
+- **Faster Startup Time**: A command is only loaded when it is selected, not when displaying the help of the CLI or running other commands
 - **Reduced Memory Usage**: Unexecuted commands and their dependencies stay unloaded, keeping memory footprint minimal
 - **Better Code Splitting**: When bundling your CLI, each command can be a separate chunk that loads on demand
 - **Improved User Experience**: Users see instant help text and quick responses for simple commands
@@ -28,7 +28,7 @@ These benefits become especially valuable as your CLI grows to include dozens or
 
 Let's start with a simple example that demonstrates the core concept.
 
-The following code shows how to create a lazy-loaded command that only loads its implementation when executed:
+The following code shows how to create a lazy-loaded command that only loads its implementation when it is selected:
 
 ```ts [cli.ts]
 import { cli, define, lazy } from 'gunshi'
@@ -92,7 +92,7 @@ In this example, when a user runs `npx tsx cli.ts --help`, Gunshi displays help 
 
 The `helloLoader` function is never called.
 
-Only when the user runs `npx tsx cli.ts hello` does Gunshi execute the loader and run the command.
+Only when the command is selected does Gunshi execute the loader: `npx tsx cli.ts hello` runs the command, and `npx tsx cli.ts hello --help` shows its help.
 
 When an option appears before a lazy command name, the second argument to `lazy()` must declare the
 option information needed to identify the command. Keep the routing fields (`type`, `short`,
@@ -236,10 +236,10 @@ await cli(
 > The examples above use `.ts` extensions in dynamic import paths (`await import('./commands/build.ts')`). This will work in the following scenarios:
 >
 > - **During development**: When using TypeScript execution tools like `tsx`, `ts-node`, or Bun's native TypeScript support
-> - **Node.js with experimental support**: When running Node.js v22.6.0+ with the `--experimental-strip-types` flag (renamed to `--experimental-transform-types` in v22.7.0+)
+> - **With Node.js itself**: On Node.js v22.18.0, v23.6.0 and newer, which strip the types by default. Older versions, from v22.6.0, need the `--experimental-strip-types` flag
 >
 > **For production builds with TypeScript compilation**:
-> TypeScript does NOT rewrite import paths during compilation. If you plan to compile your TypeScript:
+> TypeScript does NOT rewrite import paths during compilation, unless `rewriteRelativeImportExtensions` is `true` in your `tsconfig.json`. If you plan to compile your TypeScript without it:
 >
 > - Use `.js` extensions in your source code: `await import('./commands/build.js')`
 > - These `.js` imports will correctly resolve to the compiled JavaScript files
@@ -253,12 +253,12 @@ await cli(
 
 <!-- eslint-enable markdown/no-missing-label-refs, markdown-preferences/padding-line-between-blocks -->
 
-With this approach, your bundler (rolldown, rollup, esbuild, webpack, etc.) will automatically create separate chunks for `./commands/build.ts` and `./commands/deploy.ts`. Users only download and parse the code for commands they actually use.
+With this approach, your bundler (rolldown, rollup, webpack, esbuild with `--splitting`, etc.) will automatically create separate chunks for `./commands/build.ts` and `./commands/deploy.ts`. Users only download and parse the code for commands they actually use.
 
 <!-- eslint-disable markdown/no-missing-label-refs -->
 
 > [!NOTE]
-> On Node.js v23.6.0 and newer, type stripping is enabled by default so erasable TypeScript runs without flags; transformations (e.g., `enum`) still require `--experimental-transform-types`.
+> On Node.js v22.18.0, v23.6.0 and newer, type stripping is enabled by default so erasable TypeScript runs without flags. Syntax that needs a transformation (e.g., `enum`) does not: run it with a tool such as `tsx`. The `--experimental-transform-types` flag of Node.js v22.7.0 was removed in v26.
 
 <!-- eslint-enable markdown/no-missing-label-refs -->
 

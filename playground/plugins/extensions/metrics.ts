@@ -4,7 +4,7 @@ export default plugin({
   id: 'metrics',
 
   extension: (ctx, cmd) => {
-    // Called during Step I: Create Extensions
+    // Called during Step H: Create Extensions
     // Fresh instance for each command execution
 
     const startTime = Date.now()

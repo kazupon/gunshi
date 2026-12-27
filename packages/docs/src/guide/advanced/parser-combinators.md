@@ -287,7 +287,7 @@ import { choice, map } from 'gunshi/combinators'
 const command = define({
   name: 'deploy',
   args: {
-    // Use 'as const' for literal type inference
+    // The value is typed as one of the choices
     environment: choice(['development', 'staging', 'production'] as const, {
       description: 'Deployment environment'
     }),
@@ -326,7 +326,7 @@ const command = define({
 ```
 
 > [!TIP]
-> Always use `as const` with choice arrays to get literal type inference. Without it, TypeScript will infer a general string or number type instead of the specific literal values.
+> The choices that you write in the call are typed as the specific literal values. Declare an array outside of the call `as const`: without it, TypeScript infers `string` instead.
 
 ### positional()
 
@@ -402,7 +402,7 @@ const command = define({
         try {
           return JSON.parse(value)
         } catch (e) {
-          throw new Error(`Invalid JSON: ${e.message}`)
+          throw new Error(`Invalid JSON: ${(e as Error).message}`)
         }
       },
       metavar: 'json',
@@ -410,8 +410,8 @@ const command = define({
     })
   },
   run: ctx => {
-    // ctx.values.date is typed as Date
-    // ctx.values.tags is typed as string[]
+    // ctx.values.date is typed as Date | undefined
+    // ctx.values.tags is typed as string[] | undefined
     // ctx.values.config is typed as any (or use generics for specific types)
     console.log(`Scheduled for ${ctx.values.date?.toISOString()}`)
     console.log(`Tags: ${ctx.values.tags?.join(', ')}`)
@@ -653,7 +653,7 @@ const command = define({
     // Convert to uppercase
     name: map(string(), s => s.toUpperCase()),
 
-    // Transform number to percentage
+    // Transform percentage to fraction
     fraction: map(integer({ min: 0, max: 100 }), n => n / 100),
 
     // Parse and transform in one step
@@ -699,7 +699,7 @@ Creates a type-safe schema object (identity function at runtime, but preserves t
 
 ```ts [args-example.ts]
 import { define } from 'gunshi'
-import { args, string, boolean, short } from 'gunshi/combinators'
+import { args, string, boolean, integer, short } from 'gunshi/combinators'
 
 // Define reusable schema groups
 const debugOptions = args({
@@ -732,7 +732,16 @@ Combines multiple schemas with last-write-wins for conflicts:
 
 ```ts [merge-example.ts]
 import { define } from 'gunshi'
-import { args, merge, string, boolean, integer, withDefault, short } from 'gunshi/combinators'
+import {
+  args,
+  merge,
+  string,
+  boolean,
+  integer,
+  required,
+  withDefault,
+  short
+} from 'gunshi/combinators'
 
 // Common options used across commands
 const common = args({
@@ -934,17 +943,16 @@ const command = define({
 
       mode: choice(['development', 'production', 'test'] as const, { description: 'Server mode' }),
 
-      headers: map(multiple(string()), headers => {
-        // Transform array of "key:value" strings to object
-        const result: Record<string, string> = {}
-        headers?.forEach(header => {
-          const [key, value] = header.split(':')
-          if (key && value) {
-            result[key.trim()] = value.trim()
+      headers: multiple(
+        map(string(), header => {
+          // Transform each "key:value" string to a [key, value] pair
+          const index = header.indexOf(':')
+          if (index < 1) {
+            throw new Error(`Invalid header "${header}" (use key:value)`)
           }
+          return [header.slice(0, index).trim(), header.slice(index + 1).trim()] as const
         })
-        return result
-      })
+      )
     })
   ),
 
@@ -961,9 +969,9 @@ const command = define({
         console.log(`Watching: ${watch.join(', ')}`)
       }
 
-      if (headers && Object.keys(headers).length > 0) {
+      if (headers && headers.length > 0) {
         console.log('Custom headers:')
-        Object.entries(headers).forEach(([key, value]) => {
+        headers.forEach(([key, value]) => {
           console.log(`  ${key}: ${value}`)
         })
       }
@@ -1006,7 +1014,7 @@ $ serve index.html -v
 ```
 
 > [!TIP]
-> The complete example code is available [here](https://github.com/kazupon/gunshi/tree/main/playground/advanced/combinators).
+> A smaller example is available [here](https://github.com/kazupon/gunshi/tree/main/playground/advanced/combinators).
 
 ## Type Inference
 
@@ -1059,6 +1067,9 @@ When using parser combinators, consider these guidelines:
 An argument declared as an object can be written with combinators, and the other way around, one argument at a time:
 
 ```ts
+import { define } from 'gunshi'
+import { integer, withDefault, short } from 'gunshi/combinators'
+
 // An object
 const objectCommand = define({
   args: {
@@ -1079,8 +1090,6 @@ const objectCommand = define({
 })
 
 // Combinators
-import { integer, withDefault, short } from 'gunshi/combinators'
-
 const combinatorCommand = define({
   args: {
     port: withDefault(

@@ -89,11 +89,13 @@ Implement the command in a separate file (e.g., `runner.ts`):
 import meta from './meta.ts'
 import type { CommandRunner } from 'gunshi'
 
-export const run: CommandRunner<{ args: typeof meta.args }> = async ctx => {
+const run: CommandRunner<{ args: typeof meta.args }> = async ctx => {
   const { input, output } = ctx.values
   console.log(`Processing ${input} to ${output}`)
   // Command implementation...
 }
+
+export default run
 ```
 
 ### 4. Custom Loader
@@ -146,7 +148,7 @@ import metaCommandB from 'command-b/meta'
 // Create lazy-loaded commands
 // Note: Only the implementation (runner) is lazy-loaded, not the metadata
 export const commandALazy = lazy(
-  // This function is only called when the command is executed
+  // This function is only called when the command is selected, such as to run it or to show its help
   async () => await load('command-a'),
   // Metadata is provided directly and available immediately
   metaCommandA
@@ -158,7 +160,7 @@ export const commandBLazy = lazy(async () => await load('command-b'), metaComman
 This approach ensures that:
 
 1. Command metadata is immediately available for generating help text
-2. Command implementations are only loaded when the command is actually executed
+2. A command implementation is only loaded when its command is selected, such as to run it or to show its help
 
 ### 6. CLI Entry Point
 
@@ -170,7 +172,7 @@ import { commandALazy, commandBLazy } from './commands.ts'
 
 async function main() {
   // Load package.json for version info
-  const { default: pkgJson } = await import('./package.json', { with: { type: 'json' } })
+  const { default: pkgJson } = await import('../package.json', { with: { type: 'json' } })
 
   // Run the CLI with lazy-loaded commands
   await cli(process.argv.slice(2), commandALazy, {
@@ -242,7 +244,10 @@ export async function load<G extends GunshiParamsConstraint>(
     const subCommand = ctx.env.version ? `${pkg}@${ctx.env.version}` : pkg
 
     // Resolve the command using the package manager
-    const resolvedCommand = resolveCommand(pm.agent, 'execute', [subCommand, ...ctx._.slice(1)])
+    const resolvedCommand = resolveCommand(pm.agent, 'execute', [
+      subCommand,
+      ...ctx._.slice(ctx.commandPath.length)
+    ])
     if (resolvedCommand === null) {
       throw new Error(`Fatal Error: Cannot resolve command '${ctx._[0]}'`)
     }
@@ -261,7 +266,7 @@ export async function load<G extends GunshiParamsConstraint>(
 }
 ```
 
-The package parses its arguments itself, so the runner passes on all the arguments after the name of the command, the ones that the metadata declares included, with `ctx._.slice(1)`. Give such a command `passthrough: true` in its definition, such as `lazy(async () => await load('command-a'), { ...metaCommandA, passthrough: true })`: otherwise Gunshi reports an option that the metadata does not declare as an unknown option, before the runner runs (see [Passing Arguments to Another Program](../essentials/declarative.md#passing-arguments-to-another-program)). `ctx.passthrough` has only the arguments that the metadata does not declare, and leaves `--` out, while `ctx._.slice(1)` passes `--` on too, such as for `command-a -- --help`.
+The package parses its arguments itself, so the runner passes on all the arguments after the name of the command, the ones that the metadata declares included, with `ctx._.slice(ctx.commandPath.length)`, which expects no option before the name. Give such a command `passthrough: true` in its definition, such as `lazy(async () => await load('command-a'), { ...metaCommandA, passthrough: true })`: otherwise Gunshi reports an option that the metadata does not declare as an unknown option, before the runner runs (see [Passing Arguments to Another Program](../essentials/declarative.md#passing-arguments-to-another-program)). `ctx.passthrough` has only the arguments that the metadata does not declare, and leaves `--` out, while `ctx._.slice(ctx.commandPath.length)` passes `--` on too, such as for `command-a -- --help`.
 
 When an option appears before a lazy command name or between nested command names, include its
 routing metadata in the lazy definition. Gunshi uses only `type`, `short`, `negatable`, and `toKebab`
@@ -315,6 +320,6 @@ Advanced lazy loading with sub-commands allows you to build scalable, maintainab
 
 1. Start up quickly with minimal initial loading
 2. Display comprehensive help information for all commands
-3. Only load command implementations when they're actually executed
+3. Only load the implementation of the command that is selected
 
 The pattern demonstrated by pnpmc provides a solid foundation for organizing your CLI code, which you can adapt and extend to meet your specific requirements.

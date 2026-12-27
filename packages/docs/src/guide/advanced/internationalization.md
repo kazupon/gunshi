@@ -9,7 +9,7 @@ Internationalization offers several benefits:
 - **Broader audience**: Make your CLI accessible to users who speak different languages
 - **Better user experience**: Users can interact with your CLI in their preferred language
 - **Consistency**: Maintain a consistent approach to translations across your application
-- **Type safety**: Full TypeScript support for translation keys and interpolation
+- **Type safety**: The arguments, the extensions and the resource of a command are typed
 
 ## Getting Started with i18n Plugin
 
@@ -119,7 +119,7 @@ await cli(process.argv.slice(2), command, {
 > [!TIP]
 > **About the helper functions used in this example:**
 >
-> - `defineI18nWithTypes`: A type-safe helper for creating commands with i18n support. It ensures proper TypeScript inference for translation keys. [Learn more](#defineI18nWithTypes)
+> - `defineI18nWithTypes`: A type-safe helper for creating commands with i18n support. It types the arguments, the extensions and the resource of the command. [Learn more](#defineI18nWithTypes)
 > - `resolveKey`: A utility that handles namespace resolution for custom translation keys in commands and subcommands. Always use this for custom keys to ensure proper namespacing. [Learn more](#resolvekey)
 
 <!-- eslint-enable markdown/no-missing-label-refs -->
@@ -130,8 +130,6 @@ To run this example with different locales:
 # English (default)
 node cli.ts --name John
 
-# i18n-example (i18n-example v1.0.0)
-#
 # Hello, John!
 #
 # Current locale: en-US
@@ -140,8 +138,6 @@ node cli.ts --name John
 # Japanese
 MY_LANG=ja-JP node cli.ts --name 田中 --formal
 
-# i18n-example (i18n-example v1.0.0)
-#
 # はじめまして, 田中!
 #
 # Current locale: ja-JP
@@ -295,6 +291,7 @@ const command = defineI18nWithTypes<{ extensions: { [i18nId]: I18nExtension } }>
     environment: { type: 'string', required: true }
   },
   resource: () => ({
+    description: 'Deploy an app',
     deploying: 'Deploying {$app} to {$environment}...',
     success: 'Successfully deployed {$app} to {$environment}!',
     error: 'Failed to deploy: {$message}'
@@ -314,7 +311,7 @@ const command = defineI18nWithTypes<{ extensions: { [i18nId]: I18nExtension } }>
       // Deployment logic
       console.log(t(successKey, { app, environment }))
     } catch (error) {
-      console.error(t(errorKey, { message: error.message }))
+      console.error(t(errorKey, { message: (error as Error).message }))
     }
   }
 })
@@ -435,6 +432,12 @@ const greetCommand = defineI18n({
         }
       }
       // other locales ...
+      default: {
+        return {
+          description: 'Greet someone',
+          'arg:name': 'Name to greet'
+        }
+      }
     }
   },
   run: ctx => {
@@ -449,7 +452,7 @@ The difference from the `define` function is that you can define a `resource` op
 
 Define an i18n-aware command with types
 
-This helper function allows specifying the type parameter of `GunshiParams` while inferring the `Args` type, `ExtendContext` type from the definition.
+This helper function allows specifying the type parameter of `GunshiParams` while inferring the `Args` type from the definition.
 
 ```ts
 import { defineI18nWithTypes } from '@gunshi/plugin-i18n'
@@ -471,6 +474,12 @@ const greetCommand = defineI18nWithTypes<{ extensions: MyExtensions }>()({
         }
       }
       // other locales ...
+      default: {
+        return {
+          description: 'Greet someone',
+          'arg:name': 'Name to greet'
+        }
+      }
     }
   },
   run: ctx => {
@@ -500,6 +509,7 @@ const existingCommand = define({
 })
 
 const existingLocalizableCommand = withI18nResource(existingCommand, locale => ({
+  description: 'An app that says hello',
   message: 'Hello from i18n!'
 }))
 ```
@@ -618,7 +628,7 @@ await cli(process.argv.slice(2), command, {
 
 The locale can also be the POSIX locale of `LANG` as it is, such as `ja_JP.UTF-8`: the plugin uses its language and territory, `ja-JP`, and uses `en-US` for `C` and `POSIX`.
 
-In Node.js v21 and later, you can also detect locale using the navigator API:
+In Node.js, you can also detect locale using the navigator API:
 
 <!-- eslint-skip -->
 

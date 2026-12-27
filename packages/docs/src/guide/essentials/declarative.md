@@ -141,7 +141,7 @@ Commands also support these configuration properties:
 - `aliases`: Other names of the command, such as `['ls']` for `list`. The command runs with any of them, and `ctx.name` and `ctx.commandPath` have its name. An alias is accepted but not taught: the help, the `Did you mean` hint for an unknown command and shell completion show the name only. See [Aliases of Sub-commands](./composable.md#aliases-of-sub-commands).
 - `deprecated`: Mark the command as deprecated: `true`, or the text that tells what to use instead, such as `'Use deploy.'`. It still runs, and Gunshi warns when it runs; the help, the `Did you mean` hint and shell completion leave it out, as for an internal command. See [Renaming a Sub-command](./composable.md#renaming-a-sub-command).
 - `passthrough`: Pass the arguments that the command does not take on to another program: `true`, or the text that tells what they are, such as `'The arguments for the script'`, which the help shows. The command reports none of them, and `ctx.passthrough` has them. See [Passing Arguments to Another Program](#passing-arguments-to-another-program).
-- `entry`: Boolean flag that marks the main command when subcommands exist (default: `undefined`). This property is typically set automatically by the framework. When used with the `fallbackToEntry` CLI option, it enables fallback behavior for unmatched subcommands.
+- `entry`: Boolean flag that marks the main command (default: `undefined`). Gunshi sets it on the command that you give to `cli()`, so you do not need to set it.
 - `rendering`: Object to customize how the command displays help, usage, and error messages. This allows fine-grained control over command-level rendering output.
 
   <!-- eslint-disable markdown/no-missing-label-refs -->
@@ -160,12 +160,12 @@ Each option can have the following properties:
 - `type`: The data type: 'string', 'number', 'boolean', 'enum', 'positional' or 'custom'
 - `short`: A single-character alias for the option (e.g., `-n` as a shorthand for `--name`), making commands quicker to type for frequent use. A letter belongs to one option of a command: when two options declare the same one, the first keeps it, and Gunshi warns.
   <!-- eslint-disable markdown/no-missing-label-refs -->
-  > [!TIP] Multiple boolean short option flags can be grouped together.
-  > (e.g., `-Vb` is equivalent to `-V -b`). Options requiring values (like `string`, `number`, `enum`) cannot be part of a group.
+  > [!TIP] Multiple short options can be grouped together.
+  > (e.g., `-Vb` is equivalent to `-V -b`). An option requiring a value (like `string`, `number`, `enum`) can be the last one of a group (e.g., `-Vn foo` is equivalent to `-V -n foo`).
   <!-- eslint-enable markdown/no-missing-label-refs -->
 - `description`: A description of what the option does
 - `default`: Default value if the option is not provided
-- `required`: Set to `true` if the option is required. For single positional arguments, omit this field to keep the compatibility default of required, or set `required: false` to make the positional argument optional.
+- `required`: Set to `true` if the option is required. A single positional argument without this field is required for compatibility, unless it has a `default`: set `required: false` to make it optional. A `multiple` positional argument is optional unless `required: true` is set.
 - `multiple`: Set to `true` if multiple option values are allowed
 - `toKebab`: Set to `true` to convert camelCase argument names to kebab-case in help text and command-line usage
 - `hidden`: Set to `true` to hide the argument from generated help/usage output while keeping it parseable.
@@ -229,11 +229,11 @@ const command = define({
 - **Accessing Values**: The resolved value is accessible via `ctx.values`, using the _key_ you defined in the `args` object (e.g., `ctx.values.source`, `ctx.values.destination`).
 - **`ctx.positionals`**: This array still exists and contains the raw string values of the positional arguments in the order they were parsed, the names of the command path first: `app deploy web` gives `['deploy', 'web']`, and the positional arguments of the command itself are `ctx.positionals.slice(ctx.commandPath.length)`. While available, using `ctx.values.<key>` is generally preferred for clarity and consistency.
 - **Descriptions**: The `description` property is used for generating help/usage messages.
-- **Type Conversion**: `args-tokens` resolves positional arguments as strings. You typically need to perform type conversions or further validation on the values accessed via `ctx.values.<key>` within your `run` function based on your application's needs.
+- **Type Conversion**: Positional arguments are strings. To convert or validate the value of one, give it a `parse` function, such as `parse: Number`.
 
 #### Custom Type Arguments
 
-While the built-in types (`string`, `number`, `boolean`, `positional`) cover most use cases, you may need more complex parsing logic for certain arguments.
+While the built-in types (`string`, `number`, `boolean`, `enum`, `positional`) cover most use cases, you may need more complex parsing logic for certain arguments.
 
 Gunshi supports custom argument types with user-defined parsing functions, allowing you to parse structured input like JSON, validate ranges, or integrate with validation libraries like `zod`.
 
@@ -385,7 +385,7 @@ await cli(process.argv.slice(2), command, {
 })
 ```
 
-With `strict: false`, an option that the command does not declare still takes the next argument as its value, unless it has a value of its own, such as `--bail=3`, or the next argument is an option: in `app exec --watch src`, `src` is the value of `--watch`, and is not in `ctx.positionals`. `ctx._` has all the arguments given to `cli()`, the names of the command path first.
+With `strict: false`, an option that the command does not declare still takes the next argument as its value, unless it has a value of its own, such as `--bail=3`, or the next argument is an option: in `app exec --watch src`, `src` is the value of `--watch`, and is not in `ctx.positionals`. `ctx._` has all the arguments given to `cli()`, the names of the command path included.
 
 The arguments after `--` are not option tokens, with or without `strict`: they stay in `ctx.rest`, as they are, such as `--any --flags` of `app exec -- --any --flags`.
 
@@ -422,12 +422,12 @@ const exec = define({
 
 `app exec run.js -e production --watch src -- --inspect` runs `run.js` with `--watch src --inspect`, in the environment `production`. The context has the arguments in these values:
 
-| Value             | For `app exec run.js -e production --watch src -- --inspect`                                                                                           |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `ctx.values`      | `{ script: 'run.js', env: 'production' }`: the arguments that the command declares                                                                     |
-| `ctx.passthrough` | `['--watch', 'src', '--inspect']`: the arguments that the command does not take, with the ones after `--` at the end, and without `--` itself          |
-| `ctx.rest`        | `['--inspect']`: the arguments after `--`, which are in `ctx.passthrough` too. Pass `ctx.passthrough` on, not `ctx.rest` with it                       |
-| `ctx._`           | `['exec', 'run.js', '-e', 'production', '--watch', 'src', '--', '--inspect']`: all the arguments given to `cli()`, the names of the command path first |
+| Value             | For `app exec run.js -e production --watch src -- --inspect`                                                                                              |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ctx.values`      | `{ script: 'run.js', env: 'production' }`: the arguments that the command declares                                                                        |
+| `ctx.passthrough` | `['--watch', 'src', '--inspect']`: the arguments that the command does not take, with the ones after `--` at the end, and without `--` itself             |
+| `ctx.rest`        | `['--inspect']`: the arguments after `--`, which are in `ctx.passthrough` too. Pass `ctx.passthrough` on, not `ctx.rest` with it                          |
+| `ctx._`           | `['exec', 'run.js', '-e', 'production', '--watch', 'src', '--', '--inspect']`: all the arguments given to `cli()`, the names of the command path included |
 
 What the command passes on is read as Gunshi reads the arguments:
 
@@ -572,7 +572,7 @@ To print everything yourself, set `renderValidationErrors` to `null`, and catch 
 
 `commandName` is the command that could not be resolved. `candidates` contains command names from the same command level, which can be used by suggestion plugins. `commandPath` points to the parent command path. For example, `git remote ad` sets `commandName` to `ad` and `commandPath` to `['remote']`.
 
-The command context is created from the parent command, not the missing command. This means `ctx.command`, `ctx.name`, and `ctx.commandPath` describe the parent command. The actual missing command is available from `CommandNotFoundError.commandName`.
+The command context is created from the parent command, not the missing command. This means `ctx.name` and `ctx.commandPath` describe the parent command. The actual missing command is available from `CommandNotFoundError.commandName`.
 
 The error uses the `err:cmd:not-found` resource key, so i18n plugins can localize the message while the fallback message remains compatible with `Command not found: <name>`.
 
@@ -637,7 +637,7 @@ Gunshi supports automatic conversion of camelCase argument names to kebab-case w
 
 When `toKebab` is enabled:
 
-- Argument names are converted from camelCase to kebab-case in help text and usage information
+- Option names are converted from camelCase to kebab-case, on the command line and in help text
 - Parameter placeholders are also displayed in kebab-case (e.g., `--user-name <user-name>`)
 - Negatable boolean options use kebab-case (e.g., `--no-auto-save` for `autoSave: { type: 'boolean', negatable: true, toKebab: true }`)
 - Two arguments of a command cannot be written the same: a command with both `userName` and `'user-name'` throws a `TypeError` when it runs
@@ -657,7 +657,7 @@ Negatable options solve this by providing both positive and negative forms of th
 
 To enable this (e.g., allowing both `--verbose` and `--no-verbose`), add the `negatable: true` property to the option's definition.
 
-- If you define an option like `verbose: { type: 'boolean', negatable: true }`, Gunshi will recognize both `--verbose` and `--no-verbose`.
+- If you define an option like `verbose: { type: 'boolean', short: 'V', negatable: true }`, Gunshi will recognize both `--verbose` and `--no-verbose`.
 - If `-V` or `--verbose` is passed, the value will be `true`.
 - If `--no-verbose` is passed, the value will be `false`.
 - If neither is passed, the value will be `undefined` (unless a `default` is specified).
@@ -728,7 +728,7 @@ const command = define({
 })
 ```
 
-When conflicting options are used together, Gunshi will throw an error:
+When conflicting options are used together, Gunshi reports an error and does not run the command:
 
 - Bidirectional conflict detection works with both long and short option forms
 - Clear error messages indicate which options are conflicting
@@ -971,7 +971,7 @@ The `run` function receives a command context object (`ctx`) with:
 - `omitted`: A boolean indicating if the command was run without specifying a subcommand name.
 - `name`: The name of the _currently executing_ command.
 - `description`: The description of the _currently executing_ command.
-- `env`: The command environment settings (version, logger, renderers, etc.).
+- `env`: The command environment settings (name, version, renderers, etc.).
 - `callMode`: Command call mode ('entry', 'subCommand', or 'unexpected') indicating how the command was invoked.
 - `toKebab`: Boolean indicating whether camelCase argument names should be converted to kebab-case.
 - `log`: Function for outputting messages for humans, which respects the `usageSilent` setting. It is silenced too when a command that spreads `jsonArgs` is asked for JSON with `--json`, and when Gunshi prints the help or the version as JSON, so that stdout has the JSON only (see [JSON Output](./json-output.md)). Output that must still appear when `usageSilent` is set should use `console.log` / `console.warn`.

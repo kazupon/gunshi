@@ -149,9 +149,7 @@ Run:
 node cli.js --help
 ```
 
-You'll see a help message that includes:
-
-Here's an example of the generated help output:
+You'll see a help message like this:
 
 ```sh
 USAGE:
@@ -166,7 +164,7 @@ OPTIONS:
 
 The help message automatically includes:
 
-- Command description
+- Usage line
 - Available options
 - Option descriptions
 

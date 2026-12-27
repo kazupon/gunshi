@@ -30,7 +30,7 @@ const listCommand = define({
   }
 })
 
-// Create a Map of sub-commands
+// Create the sub-commands, keyed by their names
 const subCommands = {
   create: createCommand,
   list: listCommand

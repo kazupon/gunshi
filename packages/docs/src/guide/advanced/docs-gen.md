@@ -68,23 +68,23 @@ Unlike the `cli` function which executes commands and prints output to the conso
 
 - **Silent Mode**: Internally sets `usageSilent: true` to capture output as a string rather than printing to console. When this flag is set, the internal `ctx.log` function is replaced with a no-op function, preventing console output while still returning the generated usage text
 - **No Execution**: Only generates usage text without running command logic. The usage is not asked for through an option, so a command may name its arguments whatever it likes and still be documented: one that declares an argument of its own named `help` or `version` gets a usage all the same, and that usage lists the argument the command declares rather than the global option it replaces
-- **Return Value**: Returns the generated usage text as a string (or empty string if generation fails)
+- **Return Value**: Returns the generated usage text as a string. It rejects when the usage cannot be generated, such as for a command that does not exist
 
 The `generate` function takes three parameters:
 
-- `command` (string | null): The sub-command name to generate documentation for. Pass `null` when generating documentation for the entry command or when you don't have sub-commands
+- `command` (string | string[] | null): The sub-command name to generate documentation for, or the path of a nested one, such as `['remote', 'add']`. Pass `null` when generating documentation for the entry command or when you don't have sub-commands
 - `entry` (Command | LazyCommand): The command object containing the command definition, or a lazy command that will be loaded to get the command
 - `opts` (CliOptions): Optional configuration including:
   - `name`: The CLI program name
   - `version`: Version string to display
   - `description`: Program description
-  - `subCommands`: Map of sub-commands (if applicable)
+  - `subCommands`: Sub-commands (if applicable)
   - `renderHeader`, `renderUsage`: Custom renderer functions
   - **Note**: The `usageSilent` option is automatically set to `true` internally, so any value you provide will be overridden
 
 Returns a Promise that resolves to the generated usage text as a string.
 
-If no usage is generated (e.g., when renderUsage is not defined), returns an empty string.
+If no usage is generated (e.g., when `renderUsage` is `null`), returns an empty string.
 
 ## Generating Documentation for Multiple Commands
 
@@ -127,7 +127,7 @@ const listCommand = define({
   // ... and define `run`
 })
 
-// Create a Map of sub-commands
+// Create the sub-commands, keyed by their names
 const subCommands = {
   create: createCommand,
   list: listCommand

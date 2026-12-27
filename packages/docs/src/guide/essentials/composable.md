@@ -244,7 +244,7 @@ To declare an option only once for every command, the main command included, add
 
 Gunshi automatically generates help documentation for your sub-commands.
 
-Using the code from the previous section, you can see the help for each command level:
+Using the code of [Creating Type-Safe Sub-commands](#creating-type-safe-sub-commands), you can see the help for each command level:
 
 ```sh
 # Show main command help
@@ -264,13 +264,13 @@ $ npx tsx cli.ts create --help
 <!-- eslint-disable markdown/no-missing-label-refs -->
 
 > [!NOTE]
-> On Node.js v22.6.0, you can run TypeScript with `--experimental-strip-types`:
+> Node.js v22.18.0, v23.6.0 and newer run TypeScript without a flag, by stripping the types:
 >
 > ```sh
-> node --experimental-strip-types cli.ts --help
+> node cli.ts --help
 > ```
 >
-> From Node.js v23.6.0 and newer, type stripping is enabled by default (no flag needed for erasable TS). Features requiring transformation (e.g., `enum`) still need `--experimental-transform-types`.
+> Older versions, from v22.6.0, need `--experimental-strip-types`. Features requiring transformation (e.g., `enum`) need a tool such as `tsx`: the `--experimental-transform-types` flag of Node.js v22.7.0 was removed in v26.
 
 <!-- eslint-enable markdown/no-missing-label-refs -->
 

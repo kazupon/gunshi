@@ -108,7 +108,7 @@ The types do not check that a command which spreads `jsonArgs` returns its resul
 
 ## Errors
 
-With `--json`, stdout is empty when the command fails, and stderr has one line of JSON:
+With `--json`, stdout is empty when the command fails, and stderr has one line of JSON, as with the `show` command of the [example in the playground](https://github.com/kazupon/gunshi/tree/main/playground/essentials/json-output):
 
 ```sh
 $ node cli.js show nope --json
@@ -123,7 +123,7 @@ $ echo $?
 | `reason`  | The reason of the failure, for programs to read, in snake_case                                                                                                                     |
 | `message` | The message for humans, as Gunshi prints it without `--json`, translated by the [i18n plugin](../advanced/internationalization.md). Read `reason`, not `message`                   |
 | `next`    | The commands to run next: the help of the nearest command. Only for `action_required`, when `--help` shows the help of that command                                                |
-| `data`    | `issues`: the argument errors, each with `field`, `reason` and `message`. `causes`: the messages of the causes of the error, from the outermost                                    |
+| `data`    | `issues`: the argument errors, each with `reason`, `message`, and `field` when it is about one argument. `causes`: the messages of the causes of the error, from the outermost     |
 
 An argument error looks like this:
 
@@ -227,7 +227,7 @@ A value that is not there is `null`, and an empty list is `[]`, so that every ke
 
 As with the result, Gunshi waits until stdout has written these documents before `cli()` returns, so a large help is not cut when the app calls `process.exit()` after `cli()`.
 
-A command with a `json` argument of its own takes `--json` itself, and gets the help and the version as text. With `usageSilent`, or `renderUsage: null`, nothing is printed, as for the help as text.
+A command with a `json` argument of its own takes `--json` itself, and gets the help and the version as text. With `usageSilent`, neither is printed, and with `renderUsage: null`, the help is not, as with the text.
 
 ## `jsonArgs` or a `json` of Your Own
 
@@ -269,7 +269,7 @@ Gunshi resolves which command runs from the definitions, before it loads the com
 
 With `--json`, the hooks, the command decorators and the extensions of plugins must not print to stdout or stderr. Print with `ctx.log`, which is silenced then. A command decorator returns what the command returns, as it is, or the result does not reach Gunshi, and the command fails with `invalid_result`.
 
-To tell an error of the JSON output, such as the `json_not_supported` in `onErrorCommand`, use `isJsonOutputError()`.
+To tell an error of the JSON output in `onErrorCommand`, use `isJsonOutputError()`. `json_not_supported` is one of the `errors` of an `AggregateError`, like the errors of the arguments: tell it with `error.errors.some(isJsonOutputError)`.
 
 ## Reporting Errors Yourself
 

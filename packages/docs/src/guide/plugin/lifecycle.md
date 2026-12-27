@@ -265,7 +265,7 @@ sequenceDiagram
     Plugin->>CLI: Return Extensions
 
     CLI->>CLI: onBeforeCommand
-    CLI->>Plugin: Apply Decorators
+    CLI->>Plugin: Run Decorators
     Plugin->>Command: Execute (decorated)
     Command->>Plugin: Return
     Plugin->>CLI: Return
@@ -283,7 +283,7 @@ This sequence shows:
 3. **Command Hooks**: The `onBeforeCommand` hook runs before decorators and command execution
 4. **Decorated Execution**: Plugin decorators wrap the command execution
 5. **Post-Execution**: The `onAfterCommand` hook runs after successful completion
-6. **Error Handling**: The `onErrorCommand` hook catches any errors during execution
+6. **Error Handling**: The `onErrorCommand` hook receives the errors of the command, the decorators and the other hooks. An error of the extension creation does not reach it
 
 ## Complete Lifecycle Example
 
@@ -305,7 +305,7 @@ export default plugin({
     // Register global option
     ctx.addGlobalOption('verbose', {
       type: 'boolean',
-      alias: 'v',
+      short: 'V',
       description: 'Verbose output'
     })
 
@@ -418,7 +418,7 @@ Extension says: Hello from extension
 8. onAfterCommand hook
 9. Extension cleanup
 
-node index.js --fail
+node cli.js --fail
 logger plugin setup phase started
 1. lifecycle plugin setup phase started
 2. Setup phase completed
@@ -430,7 +430,7 @@ logger plugin setup phase started
 Extension says: Hello from extension
 8. onErrorCommand hook: Build failed!
 9. Extension cleanup
-file:///path/to/projects/gunshi/playground/plugins/lifecycle/index.js:19
+file:///path/to/projects/gunshi/playground/plugins/lifecycle/cli.js:19
       throw new Error('Build failed!')
 ```
 

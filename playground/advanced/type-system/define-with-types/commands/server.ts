@@ -17,7 +17,7 @@ export const serverCommand = defineWithTypes<{ extensions: ServerExtensions }>()
     verbose: { type: 'boolean', short: 'V' }
   },
   run: ctx => {
-    // ctx.values is automatically inferred as { port?: number; host?: string; verbose?: boolean }
+    // ctx.values is automatically inferred as { port: number; host: string; verbose?: boolean }
     const { port, host, verbose } = ctx.values
 
     // ctx.extensions is typed as ServerExtensions

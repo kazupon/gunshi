@@ -90,7 +90,7 @@ export default plugin({
       return result
     })
 
-    // Registered third (executes first!)
+    // Registered third (the innermost wrapper)
     ctx.decorateCommand(runner => async ctx => {
       console.log('Decorator C: before')
       const result = await runner(ctx)
@@ -249,7 +249,7 @@ The decorator of `@gunshi/plugin-global` wraps the decorators of the other plugi
 
 To tell a `CommandError`, use `isCommandError()` rather than `instanceof`: the packages of Gunshi, such as `gunshi` and `@gunshi/plugin`, bundle their own copies of the class. For more, see [Errors and Exit Codes](../essentials/errors.md).
 
-With `--json`, Gunshi prints the `CommandError` as one line of JSON instead, with its `code` as the reason. An error of the JSON output itself, such as `json_not_supported` for a command that does not support `--json`, is a `JsonOutputError`: tell it with `isJsonOutputError()`.
+With `--json`, Gunshi prints the `CommandError` as one line of JSON instead, with its `code` as the reason. With the `cli()` of `gunshi`, the errors of the JSON output itself, such as `json_not_supported` for a command that does not support `--json`, do not reach your decorator: the `onErrorCommand` hook receives them (see [JSON Output](../essentials/json-output.md#hooks-and-plugins)).
 
 ## Renderer Decorators
 
@@ -477,7 +477,7 @@ await cli(
 
 #### Execution Flow Breakdown
 
-When you run `node index.js --help`, two different types of decorators work together:
+When you run `node cli.js --help`, two different types of decorators work together:
 
 **1. Command Decorator (`@gunshi/plugin-global`):**
 
@@ -526,11 +526,11 @@ OPTIONS:
 The renderer decorator chain works differently than you might expect:
 
 ```js
-// Actual execution flow for renderer decorators
-const base = await baseRenderer(ctx) // Returns ""
-const afterRenderer = await rendererDecorator(base, ctx) // Doesn't call base, returns full usage
-const afterCustomA = await customADecorator(afterRenderer, ctx) // Adds "Enhanced by Plugin A"
-const final = await customBDecorator(afterCustomA, ctx) // Adds "Styled by Plugin B"
+// Each decorator receives the previous renderer, not its result
+const base = async ctx => ''
+const afterRenderer = ctx => rendererDecorator(base, ctx) // Doesn't call base, returns full usage
+const afterCustomA = ctx => customADecorator(afterRenderer, ctx) // Adds "Enhanced by Plugin A"
+const final = ctx => customBDecorator(afterCustomA, ctx) // Adds "Styled by Plugin B"
 ```
 
 <!-- eslint-disable markdown/no-missing-label-refs -->
