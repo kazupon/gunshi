@@ -117,8 +117,8 @@ export default function i18n(
       const ownArgKeys = new Set(
         Object.keys(cmd.args || {}).map(name => resolveArgKey(name, ctx.name))
       )
-      // the keys of the texts in the resources of the commands
-      const commandResourceKeys = new Set<string>()
+      // the locale and the key of each text in the resources of the commands
+      const commandTexts = new Set<string>()
 
       function registerGlobalOptionResources(
         option: string,
@@ -139,12 +139,17 @@ export default function i18n(
         if (!builtinGlobalOptions.includes(option) && !ownArgKeys.has(globalOptionKey)) {
           const description = ctx.args[option]?.description
           for (const resourceLocaleKey of new Set([localeStr, ...Object.keys(resources)])) {
-            const text = resources[resourceLocaleKey] || resources[DEFAULT_LOCALE] || description
             const message = adapter.getMessage(resourceLocaleKey, globalOptionKey)
             // the description of the option, which this plugin sets for the default locale, is no translation,
             // but the same text in the resource of the command is one
             const translated =
-              message && (message !== description || commandResourceKeys.has(globalOptionKey))
+              message &&
+              (message !== description ||
+                commandTexts.has(`${resourceLocaleKey}/${globalOptionKey}`))
+            // an empty text or that description hides the text that the adapter falls back to
+            const text =
+              resources[resourceLocaleKey] ||
+              (message == null ? undefined : resources[DEFAULT_LOCALE])
             if (text && !translated) {
               // set in a copy, for the custom adapters that `loadResource()` copies the resource for
               adapter.setResource(
@@ -177,7 +182,12 @@ export default function i18n(
           return formatResource(resource?.[strKey] ?? defaultResource[strKey], values) || strKey
         } else {
           // handle command-specific keys
-          return adapter.translate(localeStr, strKey, values) || ''
+          return (
+            adapter.translate(localeStr, strKey, values) ??
+            // for an adapter that falls back to no other locale
+            adapter.translate(DEFAULT_LOCALE, strKey, values) ??
+            ''
+          )
         }
       }
 
@@ -234,8 +244,8 @@ export default function i18n(
         const resource = originalResource
           ? await normalizeResource(originalResource, ctx)
           : (Object.create(null) as Record<string, string>)
-        for (const key of Object.keys(resource)) {
-          commandResourceKeys.add(key)
+        for (const key of Object.keys(resource).filter(key => resource[key])) {
+          commandTexts.add(`${localeStr}/${key}`)
         }
         /**
          * NOTE(kazupon): the `json` argument of `jsonArgs` is described by the built-in resources, as the
