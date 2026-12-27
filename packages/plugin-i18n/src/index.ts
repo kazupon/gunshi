@@ -117,6 +117,8 @@ export default function i18n(
       const ownArgKeys = new Set(
         Object.keys(cmd.args || {}).map(name => resolveArgKey(name, ctx.name))
       )
+      // the locale and the key of each text in the resources of the commands
+      const commandTexts = new Set<string>()
 
       function registerGlobalOptionResources(
         option: string,
@@ -135,15 +137,29 @@ export default function i18n(
          */
         const globalOptionKey = resolveArgKey(option, ctx.name)
         if (!builtinGlobalOptions.includes(option) && !ownArgKeys.has(globalOptionKey)) {
-          const resourceLocaleKeys = Object.keys(resources)
-          for (const resourceLocaleKey of resourceLocaleKeys) {
+          const description = ctx.args[option]?.description
+          for (const resourceLocaleKey of new Set([localeStr, ...Object.keys(resources)])) {
             const message = adapter.getMessage(resourceLocaleKey, globalOptionKey)
-            if (!message) {
-              const resource =
-                adapter.getResource(resourceLocaleKey) ||
-                (Object.create(null) as Record<string, string>)
-              resource[globalOptionKey] = resources[resourceLocaleKey]
-              adapter.setResource(resourceLocaleKey, resource)
+            // the description of the option, which this plugin sets for the default locale, is no translation,
+            // but the same text in the resource of the command is one
+            const translated =
+              message &&
+              (message !== description ||
+                commandTexts.has(`${resourceLocaleKey}/${globalOptionKey}`))
+            // an empty text or that description hides the text that the adapter falls back to
+            const text =
+              resources[resourceLocaleKey] ||
+              (message == null ? undefined : resources[DEFAULT_LOCALE])
+            if (text && !translated) {
+              // set in a copy, for the custom adapters that `loadResource()` copies the resource for
+              adapter.setResource(
+                resourceLocaleKey,
+                Object.assign(
+                  Object.create(null) as Record<string, string>,
+                  adapter.getResource(resourceLocaleKey),
+                  { [globalOptionKey]: text }
+                )
+              )
             }
           }
         }
@@ -166,7 +182,12 @@ export default function i18n(
           return formatResource(resource?.[strKey] ?? defaultResource[strKey], values) || strKey
         } else {
           // handle command-specific keys
-          return adapter.translate(localeStr, strKey, values) || ''
+          return (
+            adapter.translate(localeStr, strKey, values) ??
+            // for an adapter that falls back to no other locale
+            adapter.translate(DEFAULT_LOCALE, strKey, values) ??
+            ''
+          )
         }
       }
 
@@ -223,6 +244,9 @@ export default function i18n(
         const resource = originalResource
           ? await normalizeResource(originalResource, ctx)
           : (Object.create(null) as Record<string, string>)
+        for (const key of Object.keys(resource).filter(key => resource[key])) {
+          commandTexts.add(`${localeStr}/${key}`)
+        }
         /**
          * NOTE(kazupon): the `json` argument of `jsonArgs` is described by the built-in resources, as the
          * global options are, unless the app describes it: in the argument, in the resource of the command
@@ -242,13 +266,15 @@ export default function i18n(
         }
         for (const [globalOption, optionResource] of globalOptionResources) {
           const globalOptionKey = resolveArgKey(globalOption, ctx.name)
+          // without a text for the locale, nor for the default one, the option describes itself
+          const message = optionResource[localeStr] || optionResource[DEFAULT_LOCALE]
           // an argument that the command declares under the name of the global option describes itself
-          if (!ownArgKeys.has(globalOptionKey) && !Object.hasOwn(cmd.args || {}, globalOption)) {
-            resource[globalOptionKey] =
-              optionResource[localeStr] ||
-              optionResource[DEFAULT_LOCALE] ||
-              Object.values(optionResource)[0] ||
-              ''
+          if (
+            message &&
+            !ownArgKeys.has(globalOptionKey) &&
+            !Object.hasOwn(cmd.args || {}, globalOption)
+          ) {
+            resource[globalOptionKey] ||= message
           }
         }
         /**

@@ -80,8 +80,10 @@ export interface I18nExtension<G extends GunshiParams<any> = DefaultGunshiParams
     command: Command
   ) => Promise<boolean>
   /**
-   * Register global option resources. An argument that a command declares under the name of the option keeps its
-   * own description.
+   * Register global option resources. The option is described by the text for the locale in use, by the one for
+   * `en-US` when there is none, and by its own `description` when there is neither. The `resource` of a command
+   * can give another text for it, under the key `arg:<option>`. An argument that a command declares under the name
+   * of the option keeps its own description.
    *
    * @param option - An option name
    * @param resources - A map of resources for different locales

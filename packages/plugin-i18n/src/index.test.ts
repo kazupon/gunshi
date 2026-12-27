@@ -474,6 +474,171 @@ describe('extension: registerGlobalOptionResources', () => {
     })
     expect(outputJa).toContain(debugDescriptionJa)
   })
+
+  describe('the description of the option in the help', () => {
+    const en = 'Turn on the debug output'
+    const ja = 'デバッグ出力を有効にする'
+    const fr = 'Activer le débogage'
+    const own = 'Enable debug mode'
+
+    // the rows of the option, in the help of a CLI without sub-commands and of one with a sub-command
+    async function describeOption(
+      resources: Record<string, string>,
+      options: Parameters<typeof i18n>[0],
+      resource?: CommandResourceFetcher,
+      plugins: Plugin[] = []
+    ): Promise<(string[] | undefined)[]> {
+      const dependencies = [{ id: pluginId, optional: true }] as const
+      const debug = plugin<Record<PluginId, I18nExtension>, 'debug', typeof dependencies>({
+        id: 'debug',
+        dependencies,
+        setup: ctx => {
+          ctx.addGlobalOption('debug', { type: 'boolean', description: own })
+        },
+        onExtension: ctx => {
+          ctx.extensions[pluginId]?.registerGlobalOptionResources('debug', resources)
+        }
+      })
+      const run = () => {}
+      const helps = [undefined, { list: { name: 'list', run } }].map(subCommands =>
+        cli(['--help'], defineI18n({ name: 'app', run, resource }), {
+          name: 'app',
+          usageSilent: true,
+          subCommands,
+          plugins: [i18n(options), ...plugins, debug, renderer(), globals()]
+        })
+      )
+      return (await Promise.all(helps)).map(help =>
+        help
+          ?.split('\n')
+          .find(line => line.includes('--debug'))
+          ?.trim()
+          .split(/ {2,}/)
+      )
+    }
+
+    test.each([
+      { locale: 'ja-JP', en, ja, expected: ja },
+      { locale: 'en-US', en, ja, expected: en },
+      { locale: 'fr', en, ja, expected: en },
+      // without a text for the locale and for the default one, the option describes itself
+      { locale: 'fr', en: undefined, ja, expected: own },
+      { locale: 'en-US', en: undefined, ja, expected: own },
+      { locale: 'fr', en: undefined, ja: undefined, expected: own },
+      // an empty text is no text
+      { locale: 'ja-JP', en, ja: '', expected: en },
+      { locale: 'en-US', en: '', ja, expected: own }
+    ])('$locale, with $en for en-US and $ja for ja-JP', async ({ locale, en, ja, expected }) => {
+      const resources = {
+        ...(en === undefined ? {} : { 'en-US': en }),
+        ...(ja === undefined ? {} : { 'ja-JP': ja })
+      }
+      const row = ['--debug', expected]
+
+      expect(await describeOption(resources, { locale })).toEqual([row, row])
+    })
+
+    test.each([
+      { locale: 'ja-JP', text: 'アプリのログを詳しくする', expected: 'アプリのログを詳しくする' },
+      // the same text as the description of the option
+      { locale: 'en-US', text: own, expected: own },
+      // an empty text is no text
+      { locale: 'fr', text: '', expected: en }
+    ])('"$text" in the resource of the command, in $locale', async ({ locale, text, expected }) => {
+      const row = ['--debug', expected]
+      const resource = () => ({ description: 'App', 'arg:debug': text })
+
+      expect(await describeOption({ 'en-US': en, 'ja-JP': ja }, { locale }, resource)).toEqual([
+        row,
+        row
+      ])
+    })
+
+    test('a text for another locale in the resource of the command, which a plugin loads before', async () => {
+      const loader = plugin<Record<PluginId, I18nExtension>, 'loader', [PluginId]>({
+        id: 'loader',
+        dependencies: [pluginId],
+        onExtension: async (ctx, cmd) => {
+          await ctx.extensions[pluginId].loadResource('ja-JP', ctx, cmd)
+        }
+      })
+      const texts: Record<string, CommandResource> = {
+        'en-US': { description: 'App' },
+        'ja-JP': { description: 'アプリ', 'arg:debug': 'アプリのログを詳しくする' }
+      }
+      const resource: CommandResourceFetcher = locale => texts[locale.toString()]
+      const row = ['--debug', en]
+
+      expect(
+        await describeOption({ 'en-US': en, 'ja-JP': ja }, { locale: 'en-US' }, resource, [loader])
+      ).toEqual([row, row])
+    })
+
+    test.each<{ given: Record<string, string>; expected: string }>([
+      { given: { 'en-US': en, fr }, expected: fr },
+      { given: { fr }, expected: fr },
+      { given: { 'en-US': en, 'ja-JP': ja }, expected: en },
+      { given: { 'ja-JP': ja }, expected: own }
+    ])('an adapter that falls back from fr-CA to fr, with $given', async ({ given, expected }) => {
+      class RegionalTranslation extends DefaultTranslation {
+        override translate(
+          locale: string,
+          key: string,
+          values?: Record<string, unknown>
+        ): string | undefined {
+          return this.getMessage(locale, key) ?? super.translate('fr', key, values)
+        }
+      }
+      const row = ['--debug', expected]
+
+      expect(
+        await describeOption(given, {
+          locale: 'fr-CA',
+          translationAdapterFactory: options => new RegionalTranslation(options)
+        })
+      ).toEqual([row, row])
+    })
+
+    // the resource that a custom adapter returns is not always one to write to
+    test.each<{ adapter: string; freezes?: boolean; fallsBack?: 'resource' | 'message' }>([
+      { adapter: 'freezes the resource it is given', freezes: true },
+      { adapter: 'returns the resource of another locale', fallsBack: 'resource' },
+      { adapter: 'returns the message of another locale', fallsBack: 'message' }
+    ])('an adapter that $adapter', async ({ freezes, fallsBack }) => {
+      const translationAdapterFactory = (): TranslationAdapter => {
+        const loaded = new Map<string, Record<string, string>>()
+        const getResource = (locale: string) =>
+          loaded.get(locale) ?? (fallsBack === 'resource' ? loaded.get(DEFAULT_LOCALE) : undefined)
+        const getMessage = (locale: string, key: string) =>
+          getResource(locale)?.[key] || (fallsBack ? loaded.get(DEFAULT_LOCALE)?.[key] : undefined)
+        return {
+          getResource,
+          setResource: (locale, resource) => {
+            loaded.set(locale, freezes ? Object.freeze(resource) : resource)
+          },
+          getMessage,
+          translate: getMessage
+        }
+      }
+
+      const resources = { 'en-US': en, 'ja-JP': ja }
+      for (const { locale, given, expected } of [
+        { locale: 'ja-JP', given: resources, expected: ja },
+        { locale: 'en-US', given: resources, expected: en },
+        { locale: 'fr', given: resources, expected: en },
+        { locale: 'fr', given: { 'ja-JP': ja }, expected: own }
+      ]) {
+        const row = ['--debug', expected]
+
+        // a text that is empty in the resource of the command is no text
+        for (const resource of [undefined, () => ({ description: 'App', 'arg:debug': '' })]) {
+          expect(
+            await describeOption(given, { locale, translationAdapterFactory }, resource)
+          ).toEqual([row, row])
+        }
+      }
+    })
+  })
 })
 
 describe('the descriptions of the options in the help', () => {
@@ -505,6 +670,23 @@ describe('the descriptions of the options in the help', () => {
     }
     return descriptions
   }
+
+  test('an argument without a text in the adapter is described by itself', async () => {
+    const command = {
+      name: 'build',
+      args: { out: { type: 'string', description: 'The output directory' } },
+      run: () => {}
+    } as Command
+
+    const descriptions = await describeOptions(command, {
+      locale: 'fr',
+      // falls back to no other locale
+      translationAdapterFactory: ({ locale }) =>
+        new DefaultTranslation({ locale, fallbackLocale: locale })
+    })
+
+    expect(descriptions.out).toBe('The output directory')
+  })
 
   describe('an argument of the command under the name of a global option', () => {
     const args = {

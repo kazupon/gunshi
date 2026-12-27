@@ -1086,6 +1086,52 @@ describe('global options', () => {
       expect(output).toEqual([...GLOBAL_OPTION_LINES, '--late\t後から登録されたオプション', ':4'])
     })
 
+    test('describes one by the text in the resource of the command', async () => {
+      const build = {
+        name: 'build',
+        run: () => {},
+        resource: () => ({ description: 'ビルド', 'arg:late': 'ビルドの後のオプション' })
+      }
+      await cli(['complete', '--', 'build', '--'], entry, {
+        name: 'mycli',
+        version: '0.0.0',
+        subCommands: { build },
+        usageSilent: true,
+        plugins: [i18n({ locale: 'ja-JP' }), completion(), late]
+      })
+
+      expect(output).toEqual([...GLOBAL_OPTION_LINES, '--late\tビルドの後のオプション', ':4'])
+    })
+
+    test('describes one by itself when it has no text for the locale, nor for en-US', async () => {
+      const color = plugin<
+        Record<typeof i18nPluginId, I18nExtension>,
+        'test:color',
+        typeof lateDependencies
+      >({
+        id: 'test:color',
+        name: 'color',
+        dependencies: lateDependencies,
+        setup(ctx) {
+          ctx.addGlobalOption('color', { type: 'boolean', description: 'Color option' })
+        },
+        onExtension(ctx) {
+          ctx.extensions[i18nPluginId]?.registerGlobalOptionResources('color', {
+            'ja-JP': '色を付ける'
+          })
+        }
+      })
+      await cli(['complete', '--', 'status', '--'], entry, {
+        name: 'mycli',
+        version: '0.0.0',
+        subCommands: tree,
+        usageSilent: true,
+        plugins: [i18n({ locale: 'fr' }), completion(), color]
+      })
+
+      expect(output).toEqual([...GLOBAL_OPTION_LINES, '--color\tColor option', ':4'])
+    })
+
     test('describes an argument of the command that replaces one by itself, with the i18n plugin', async () => {
       const release = defineCommand({
         name: 'release',
