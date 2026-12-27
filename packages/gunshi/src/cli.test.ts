@@ -6003,6 +6003,37 @@ describe('--json', () => {
     }
   })
 
+  test.each([
+    { title: 'a string', value: 'the server is down' },
+    { title: 'an empty string', value: '' },
+    { title: 'undefined', value: undefined },
+    { title: 'null', value: null },
+    { title: 'NaN', value: Number.NaN }
+  ])('a command that throws $title fails as one that throws an error does', async ({ value }) => {
+    const stderr = defineMockErrorLog()
+    const onErrorCommand = vi.fn<NonNullable<CliOptions['onErrorCommand']>>()
+    const list = define({
+      name: 'list',
+      args: { ...jsonArgs },
+      run: () => {
+        throw value
+      }
+    })
+
+    await expect(cli(['--json'], list, { name: 'demo', onErrorCommand })).resolves.toBeUndefined()
+
+    expect(JSON.parse(stderr())).toEqual({
+      status: 'error',
+      reason: 'command_failed',
+      message: String(value)
+    })
+    expect(process.exitCode).toBe(1)
+    expect(onErrorCommand).toHaveBeenCalledWith(expect.anything(), value)
+
+    // nobody reports it without --json
+    await expect(cli([], list, { name: 'demo' })).rejects.toBe(value)
+  })
+
   test('onAfterCommand gets the result only when it is a string', async () => {
     const onAfterCommand = vi.fn<NonNullable<CliOptions['onAfterCommand']>>()
 

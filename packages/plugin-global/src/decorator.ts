@@ -75,9 +75,9 @@ const NOOP: Writer = () => {}
  * @param error - The error that has been reported
  * @returns `true` if the error is marked, `false` if the core keeps no set for the run
  */
-function markReported(ctx: object, error: object): boolean {
+function markReported(ctx: object, error: unknown): boolean {
   const registry = (
-    globalThis as unknown as Record<symbol, WeakMap<object, WeakSet<object>> | undefined>
+    globalThis as unknown as Record<symbol, WeakMap<object, Set<unknown>> | undefined>
   )[REPORTED]
   const reported = registry?.get(ctx)
   if (reported === undefined) {
@@ -310,7 +310,7 @@ const decorator: CommandDecorator<{
    */
   const printFailure = (error: unknown, failure: JsonFailure, exitCode: number): void => {
     console.error(JSON.stringify(failure))
-    if (typeof error === 'object' && error !== null && markReported(ctx, error)) {
+    if (markReported(ctx, error)) {
       setExitCode(exitCode)
     }
   }
