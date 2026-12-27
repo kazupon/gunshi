@@ -81,9 +81,10 @@ export interface I18nExtension<G extends GunshiParams<any> = DefaultGunshiParams
   ) => Promise<boolean>
   /**
    * Register global option resources. The option is described by the text for the locale in use, by the one for
-   * `en-US` when there is none, and by its own `description` when there is neither. The `resource` of a command
-   * can give another text for it, under the key `arg:<option>`. An argument that a command declares under the name
-   * of the option keeps its own description.
+   * `en-US` when there is none, and by its own `description` when there is neither. A translation adapter can look
+   * in another locale before `en-US`, such as `fr` for `fr-CA`. The `resource` of a command can give another text
+   * for the option, under the key `arg:<option>`. An argument that a command declares under the name of the option
+   * keeps its own description, and is translated by the `resource` of the command.
    *
    * @param option - An option name
    * @param resources - A map of resources for different locales
@@ -107,7 +108,7 @@ export interface I18nPluginOptions {
   translationAdapterFactory?: TranslationAdapterFactory
   /**
    * Built-in localizable resources, by locale. The messages that a locale does not have are the ones of `en-US`,
-   * and the messages given for `en-US` replace the default ones
+   * and the messages given for `en-US` replace the default ones. An empty message counts as one that is not given
    */
   builtinResources?: Record<string, BuiltinResource>
 }

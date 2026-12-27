@@ -3,7 +3,7 @@
 Define an i18n-aware [command](/packages/plugin-i18n/docs/default/interfaces/I18nCommand.md) with types
 
 This helper function allows specifying the type parameter of `GunshiParams`
-while inferring the `Args` type, `ExtendContext` type from the definition.
+while inferring the `Args` type from the definition.
 
 ## Signature
 
@@ -46,6 +46,12 @@ const greetCommand = defineI18nWithTypes<{ extensions: MyExtensions }>()({
         }
       }
       // other locales ...
+      default: {
+        return {
+          'description': 'Greet someone',
+          'arg:name': 'Name to greet'
+        }
+      }
     }
   },
   run: ctx => {

@@ -5,8 +5,9 @@ The entry point of global options plugin
 ## Example
 
 ```js
+import { cli } from '@gunshi/bone'
 import global from '@gunshi/plugin-global'
-import { cli } from 'gunshi'
+import renderer from '@gunshi/plugin-renderer'
 
 const entry = (ctx) => {
   // ...
@@ -16,7 +17,8 @@ await cli(process.argv.slice(2), entry, {
   // ...
 
   plugins: [
-    global()
+    global(),
+    renderer()
   ],
 
   // ...

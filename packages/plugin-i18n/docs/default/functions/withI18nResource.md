@@ -8,7 +8,7 @@ Add i18n resource to an existing command
 export function withI18nResource<
   G extends GunshiParamsConstraint,
   C extends Command<G> | SubCommandable
->(command: C & UnknownKeys<C, I18nCommand<G> & SubCommandable>, resource: CommandResourceFetcher<G>): WithI18nResourceResult<G, C>
+>(command: C & UnknownKeys<C, I18nCommand & SubCommandable>, resource: CommandResourceFetcher<G>): WithI18nResourceResult<G, C>
 ```
 
 ## Type Parameters
@@ -22,7 +22,7 @@ export function withI18nResource<
 
 | Name | Type | Description |
 | --- | --- | --- |
-| `command` | `C` & `UnknownKeys`\<`C`, [`I18nCommand`](/packages/plugin-i18n/docs/default/interfaces/I18nCommand.md)\<`G`\> & `SubCommandable`\> | A command defined with `define`, or a lazy command defined with `lazy`, which stays a lazy command |
+| `command` | `C` & `UnknownKeys`\<`C`, [`I18nCommand`](/packages/plugin-i18n/docs/default/interfaces/I18nCommand.md) & `SubCommandable`\> | A command defined with `define`, or a lazy command defined with `lazy`, which stays a lazy command |
 | `resource` | [`CommandResourceFetcher`](/packages/plugin-i18n/docs/default/type-aliases/CommandResourceFetcher.md)\<`G`\> | A [resource fetcher](/packages/plugin-i18n/docs/default/type-aliases/CommandResourceFetcher.md) for the command |
 
 ## Returns

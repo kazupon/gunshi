@@ -4,8 +4,8 @@ Extended command context which provides utilities via global options plugin.
 These utilities are available via `CommandContext.extensions['g:global']`.
 
 The functions that show the version, the header and the usage print with `ctx.log`. So they print
-nothing when `ctx.log` is silenced, with `usageSilent` or when a command that spreads `jsonArgs` is
-asked for JSON with `--json`, and return the text only.
+nothing when `ctx.log` is silenced, with `usageSilent` or when stdout is for the JSON of `--json`, and
+return the text only.
 
 ## Signature
 
@@ -24,11 +24,11 @@ export interface GlobalExtension
 
 ### showHeader Returns
 
-`Awaitable<string | undefined>` — The header of the application, or `undefined` if the `renderHeader` is not specified.
+`Awaitable<string | undefined>` — The header of the application, or `undefined` if `renderHeader` is `null`.
 
 ### showUsage Returns
 
-`Awaitable<string | undefined>` — The header and the usage of the application, or `undefined` if the `renderUsage` is not specified.
+`Awaitable<string | undefined>` — The header and the usage of the application, or `undefined` if `renderUsage` is `null` or renders nothing.
 
 ### showValidationErrors Parameters
 
