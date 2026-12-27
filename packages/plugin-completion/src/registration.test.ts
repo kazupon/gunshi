@@ -1404,13 +1404,22 @@ describe('lazy commands', () => {
     expect(tree.loaded).toEqual(['entry'])
   })
 
-  test('does not run the loader of a command that is followed by its sub-command', async () => {
-    const tree = createLazyTree()
-    await run(['complete', '--', 'remote', 'add', '--'], tree)
+  // an empty word before a command is passed over, as the CLI does
+  test.each([
+    { words: ['remote', 'add', '--'] },
+    { words: ['', 'remote', 'add', '--'] },
+    { words: ['remote', '', 'add', '--'] },
+    { words: ['', 'remote', '', '', 'add', '--'] }
+  ])(
+    'does not run the loader of a command that is followed by its sub-command: $words',
+    async ({ words }) => {
+      const tree = createLazyTree()
+      await run(['complete', '--', ...words], tree)
 
-    expect(output).toEqual([...GLOBAL_OPTION_LINES, '--url\tRemote URL', ':4'])
-    expect(tree.loaded).toEqual(['remote add'])
-  })
+      expect(output).toEqual([...GLOBAL_OPTION_LINES, '--url\tRemote URL', ':4'])
+      expect(tree.loaded).toEqual(['remote add'])
+    }
+  )
 
   test('runs the loader of a command that is followed by an option', async () => {
     const tree = createLazyTree()
@@ -2206,6 +2215,98 @@ describe('hidden', () => {
       ':4'
     ])
     expect(await complete(['', 'deploy', '--'])).toEqual(await complete(['deploy', '--']))
+  })
+
+  test.each([
+    { words: ['--visibleGlobal', '', '--'], same: ['--visibleGlobal', '--'] },
+    { words: ['--visibleGlobal', '', 'deploy', '--'], same: ['--visibleGlobal', 'deploy', '--'] },
+    { words: ['--visibleGlobal', '', 'deploy', ''], same: ['--visibleGlobal', 'deploy', ''] },
+    { words: ['--force', '', 'deploy', '--'], same: ['--force', 'deploy', '--'] },
+    { words: ['remote', '', '--visibleGlobal', ''], same: ['remote', '--visibleGlobal', ''] }
+  ])(
+    'an empty word before a command is passed over, as the CLI does: $words',
+    async ({ words, same }) => {
+      const candidates = await complete(words)
+
+      expect(candidates).toEqual(await complete(same))
+      expect(candidates.length).toBeGreaterThan(1)
+    }
+  )
+
+  test('an empty word after the command is a positional argument', async () => {
+    expect(await complete(['deploy', '', 'legacy', ''])).toEqual(['extra-1\t', ':4'])
+    expect(await complete(['deploy', 'legacy', ''])).toEqual([':4'])
+  })
+})
+
+describe('the positional argument at the cursor is the one that the CLI gives the word to', () => {
+  let output: string[]
+
+  beforeEach(() => {
+    output = []
+    vi.spyOn(console, 'log').mockImplementation((...values: unknown[]) => {
+      output.push(values.map(String).join(' '))
+    })
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  const optional = { type: 'positional', required: false } as const
+  const variadic = { ...optional, multiple: true } as const
+  const shapes = {
+    '[from] [to] [rest...]': { from: optional, to: optional, rest: variadic },
+    '[src...] <dest>': { src: variadic, dest: { type: 'positional' } }
+  } as const
+  const names = Object.values(shapes).flatMap(shape => Object.keys(shape))
+  const run = vi.fn<(ctx: { values: Record<string, unknown> }) => void>()
+  const handlers = names.map(name => [name, { handler: () => [{ value: name }] }])
+  const config = { entry: { args: Object.fromEntries(handlers) } }
+  const list = defineCommand({ name: 'list', run: NOOP })
+
+  test.each([
+    { shape: '[from] [to] [rest...]', words: ['--force', ''], expected: 'to' },
+    { shape: '[from] [to] [rest...]', words: ['--force', '', 'x'], expected: 'rest' },
+    { shape: '[from] [to] [rest...]', words: ['', 'x'], expected: 'rest' },
+    { shape: '[from] [to] [rest...]', words: ['x', ''], expected: 'rest' },
+    { shape: '[from] [to] [rest...]', words: ['', '', '', 'x', ''], expected: 'rest' },
+    { shape: '[from] [to] [rest...]', words: [''], cursor: 't', expected: 'to' },
+    // the empty word is the value of the option
+    { shape: '[from] [to] [rest...]', words: ['--mode', ''], expected: 'from' },
+    { shape: '[src...] <dest>', words: ['', '--force'], expected: 'dest' },
+    { shape: '[src...] <dest>', words: ['', ''], expected: 'dest' },
+    { shape: '[src...] <dest>', words: ['', 'x'], expected: 'dest' },
+    { shape: '[src...] <dest>', words: ['x', 'y'], expected: 'dest' }
+  ] as const)('$shape: $words, $cursor', async ({ shape, words, cursor = '', expected }) => {
+    const copy = defineCommand({
+      name: 'copy',
+      args: {
+        force: { type: 'boolean' },
+        mode: { type: 'string' },
+        // it is held by the command that is named with the empty string
+        secret: { type: 'boolean', hidden: true },
+        ...shapes[shape]
+      },
+      run
+    })
+    for (const options of [{}, { fallbackToEntry: true, subCommands: { list } }]) {
+      // the argument that the CLI gives the next word to
+      run.mockClear()
+      await cli([...words, 'next'], copy, { name: 'copy', ...options })
+      const values = run.mock.lastCall?.[0].values ?? {}
+      expect(names.filter(name => [values[name]].flat().includes('next'))).toEqual([expected])
+
+      output = []
+      await cli(['complete', '--', ...words, cursor], copy, {
+        name: 'copy',
+        ...options,
+        plugins: [completion({ config })]
+      })
+      expect(output.filter(line => names.some(name => line.startsWith(name)))).toEqual([
+        `${expected}\t`
+      ])
+    }
   })
 })
 

@@ -164,22 +164,9 @@ export async function registerForCompletion({
   i18n,
   globalOptions
 }: RegisterForCompletionParams): Promise<string[]> {
-  const resolvedArgs = stripLeadingEmptyWords(args)
-  // mirror the preamble of `RootCommand#parse`, which splits the arguments into
-  // the word being completed and the words before it
-  const rest = [...resolvedArgs]
-  const endsWithSpace = rest.at(-1) === ''
-  if (endsWithSpace) {
-    rest.pop()
-  }
-  let toComplete = rest.at(-1) || ''
-  const previousArgs = rest.slice(0, -1)
-  if (endsWithSpace) {
-    if (toComplete !== '') {
-      previousArgs.push(toComplete)
-    }
-    toComplete = ''
-  }
+  // the word being completed and the words before it, as `RootCommand#parse` splits them
+  const toComplete = args.at(-1) ?? ''
+  const previousArgs = args.slice(0, -1)
 
   // 1. the entry command, which holds the options of the CLI itself
   const entry = [...subCommands.values()].find(cmd => cmd.entry) || fallbackEntry
@@ -192,7 +179,7 @@ export async function registerForCompletion({
       i18nPluginId,
       i18n,
       isBombshellRoot: true,
-      load: !isFollowedBySubCommand(previousArgs[0], subCommands, true),
+      load: !isFollowedBySubCommand(previousArgs, subCommands, true),
       globalOptions
     })
   ]
@@ -206,8 +193,20 @@ export async function registerForCompletion({
   const commandIndexes: number[] = []
   let level: ReadonlyMap<string, Command | LazyCommand> | undefined = subCommands
   let walked = true
+  let emptyWords = 0
   for (let i = 0; i < previousArgs.length;) {
     const arg = previousArgs[i]
+    /**
+     * NOTE(kazupon): gunshi passes over an empty word when it looks for a command, such as an unset variable in
+     * `app "$FLAG" build`. `RootCommand#matchCommand` does not: it finds no command after the word, and takes the
+     * word for the command that holds the options of `hidden` arguments, whose name is empty. So the word is
+     * dropped from the request, and counted: it is a positional argument when no command follows it.
+     */
+    if (arg === '') {
+      previousArgs.splice(i, 1)
+      emptyWords++
+      continue
+    }
     if (arg.startsWith('-')) {
       i++
       if (
@@ -241,12 +240,24 @@ export async function registerForCompletion({
         config: subConfig,
         i18nPluginId,
         i18n,
-        load: !isFollowedBySubCommand(previousArgs[i + 1], getCommandSubCommands(cmd), false),
+        load: !isFollowedBySubCommand(previousArgs.slice(i + 1), getCommandSubCommands(cmd), false),
         globalOptions
       })
     )
     level = getCommandSubCommands(cmd)
+    emptyWords = 0
     i++
+  }
+
+  // the empty words after the last command are its first positional arguments, and the last one takes the words
+  // after a variadic one, as in `cp [src...] <dest>`
+  const positionals = registered.at(-1)!.arguments
+  const names = [...positionals.keys()]
+  if ([...positionals.values()].some(({ variadic }) => variadic)) {
+    positionals.get(names.pop()!)!.variadic = true
+  }
+  for (const name of names.slice(0, emptyWords)) {
+    positionals.delete(name)
   }
 
   alignRootShortArity(t, registered, commandIndexes, previousArgs)
@@ -279,7 +290,9 @@ export async function registerForCompletion({
     }
   }
 
-  return resolvedArgs
+  // `RootCommand#parse` drops an empty word right before the word being completed, so the ones that are left, which
+  // are values and positional arguments, are given as a space
+  return [...previousArgs.map(word => word || ' '), toComplete]
 }
 
 /**
@@ -456,20 +469,21 @@ async function resolveCommand(
 }
 
 /**
- * Whether the word after a command is one of its sub-commands.
+ * Whether the word after a command is one of its sub-commands. The empty words between them are passed over.
  * The arguments of such a command cannot change the result: it is not the command that is completed,
  * and no option that would have to be looked up in it comes before the sub-command.
  *
- * @param next - The word after the command, if any
+ * @param rest - The words after the command
  * @param level - The sub-commands of the command
  * @param topLevel - Whether `level` is the top level of the CLI, where the completion command lives
  * @returns `true` if the word resolves to a sub-command
  */
 function isFollowedBySubCommand(
-  next: string | undefined,
+  rest: string[],
   level: ReadonlyMap<string, Command | LazyCommand> | undefined,
   topLevel: boolean
 ): boolean {
+  const next = rest.find(word => word !== '')
   return (
     next != undefined &&
     !next.startsWith('-') &&
@@ -564,25 +578,6 @@ function isSkipped(name: string, cmd: Command | LazyCommand, topLevel: boolean):
     !!cmd.entry ||
     (topLevel && name === COMPLETE_COMMAND_NAME)
   )
-}
-
-/**
- * Drop the empty words that a completion request starts with.
- *
- * `RootCommand#matchCommand` joins the words it has matched with a space and looks the result up
- * among the registered commands, so a request whose first word is empty resolves to the command that
- * holds the options of `hidden` arguments, and those options become the only thing completed.
- * An empty word is never a command name. The word the cursor is on is always kept.
- *
- * @param args - The words of a completion request
- * @returns The words without the empty ones they start with
- */
-function stripLeadingEmptyWords(args: string[]): string[] {
-  let index = 0
-  while (index < args.length - 1 && args[index] === '') {
-    index++
-  }
-  return index === 0 ? args : args.slice(index)
 }
 
 /**

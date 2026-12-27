@@ -6947,6 +6947,72 @@ describe('a command without run that has sub-commands', () => {
     expect(usage).toContain('USAGE:\n  demo [COMMANDS] [OPTIONS]')
   })
 
+  test('the name of an entry without run leads to the sub-commands of cli(), as when it declares them', async () => {
+    const run = vi.fn<(...args: unknown[]) => void>()
+    const subCommands = { add: define({ name: 'add', run }), list }
+    const main = define({ name: 'manage' })
+    const declared = define({ name: 'manage', subCommands })
+    const mainOptions = { name: 'demo', usageSilent: true }
+
+    for (const given of [
+      subCommands,
+      Object.values(subCommands),
+      new Map(Object.entries(subCommands)),
+      // the entry is among them too
+      { ...subCommands, manage: main }
+    ]) {
+      const usage = await cli(['manage'], main, { ...mainOptions, subCommands: given })
+      expect(usage).toContain('USAGE:\n  demo manage [COMMANDS] [OPTIONS]')
+      expect(usage).toBe(await cli(['manage'], declared, mainOptions))
+
+      run.mockClear()
+      await cli(['manage', 'add'], main, { ...mainOptions, subCommands: given })
+      expect(run).toHaveBeenCalledWith(
+        expect.objectContaining({ commandPath: ['manage', 'add'], omitted: false })
+      )
+
+      // the entry is not one of them
+      const again = cli(['manage', 'manage'], main, {
+        ...mainOptions,
+        subCommands: given,
+        renderValidationErrors: null
+      })
+      await expect(again).rejects.toThrow('Command not found: manage')
+    }
+    // the command of the app is left as it is
+    expect(main).toEqual({ name: 'manage' })
+  })
+
+  test('the name of an entry without run leads to its own sub-commands when it declares some', async () => {
+    const run = vi.fn<(...args: unknown[]) => void>()
+    const main = define({ name: 'manage', subCommands: { own: define({ name: 'own', run }) } })
+    await cli(['manage', 'own'], main, { subCommands: { add, list } })
+
+    expect(run).toHaveBeenCalledWith(expect.objectContaining({ commandPath: ['manage', 'own'] }))
+  })
+
+  test('a plugin finds the sub-commands of cli() once, and not under an entry without run', async () => {
+    let commands: ReadonlyMap<string, Command | LazyCommand> | undefined
+    const walk = plugin({
+      id: 'walk',
+      name: 'walk',
+      setup: ctx => ctx.addCommand('extra', { name: 'extra', run: () => {} }),
+      onExtension: ctx => {
+        commands = ctx.env.subCommands
+      }
+    })
+    const main = define({ name: 'manage' })
+    const options = { subCommands: { add, list }, usageSilent: true, plugins: [walk] }
+    await cli([], main, options)
+
+    expect([...(commands?.keys() ?? [])]).toEqual(['add', 'list', 'manage', 'extra'])
+    expect(commands?.get('manage')?.subCommands).toBeUndefined()
+
+    // nor is a command of a plugin one of the entry
+    const extra = cli(['manage', 'extra'], main, { ...options, renderValidationErrors: null })
+    await expect(extra).rejects.toThrow('Command not found: extra')
+  })
+
   test('a command with run runs it, with omitted set to true', async () => {
     const utils = await import('./utils.ts')
     const log = defineMockLog(utils)

@@ -231,18 +231,22 @@ function withoutJsonOption(error: AggregateError | undefined): AggregateError | 
   if (error === undefined) {
     return undefined
   }
-  const errors = (error.errors as unknown[]).filter(
-    err =>
-      !(
-        isArgsValidationError(err) &&
-        err.code === ArgsValidationErrorKeys.unknownOption &&
-        err.values.rawName === '--json'
-      )
-  )
-  if (errors.length === error.errors.length) {
+  const isJsonOption = (err: Error): boolean =>
+    isArgsValidationError(err) &&
+    err.code === ArgsValidationErrorKeys.unknownOption &&
+    err.values.rawName === '--json'
+  const all = error.errors as Error[]
+  const first = all.findIndex(isJsonOption)
+  if (first === -1) {
     return error
   }
-  return errors.length === 0 ? undefined : new AggregateError(errors, error.message)
+  const errors = all.filter(err => !isJsonOption(err))
+  /**
+   * NOTE(kazupon): the core takes the message from the first error that it adds to those of the parser. When that is
+   * the one of `--json`, the next one takes its place, as it does without `--json`.
+   */
+  const message = error.message === all[first].message ? errors[first]?.message : error.message
+  return errors.length === 0 ? undefined : new AggregateError(errors, message)
 }
 
 /**
