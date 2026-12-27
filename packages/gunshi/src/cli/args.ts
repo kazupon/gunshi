@@ -13,7 +13,8 @@ import type { Args, ArgSchema } from '../types.ts'
  * The global options belong to no command definition, so they are merged into the arguments of the
  * command that runs. An argument of the command shadows the global option of the same name, as it is
  * written on the command line, and it shadows the same way by short name: a global option gives up its
- * short name to an argument of the command that claims the same letter, and keeps its long name.
+ * short name to an argument of the command that claims the same letter, and keeps its long name. Among
+ * the arguments of the command, the first one that declares a short name keeps it.
  *
  * NOTE(kazupon): this is not exported from the entry points. `@gunshi/plugin-completion` completes
  * the arguments the same way with the copy in `@gunshi/shared`, and the tests of that copy pin it
@@ -22,47 +23,58 @@ import type { Args, ArgSchema } from '../types.ts'
  * @param globalOptions - The global options that plugins registered with `addGlobalOption`
  * @param args - The arguments that the command declares
  * @param toKebab - Whether the command converts its names to kebab-case
+ * @param command - The name of the command, only for the one that runs: two of its arguments that are written
+ *   the same on the command line are reported. The other commands are resolved too, to route the command line,
+ *   and a mistake in one of them must not stop the one that runs.
  * @returns The merged arguments
  */
 export function resolveCommandArgs<A extends Args = Args>(
   globalOptions?: ReadonlyMap<string, ArgSchema>,
   args?: A,
-  toKebab?: boolean
+  toKebab?: boolean,
+  command?: string
 ): A {
-  return Object.assign(create<A>(), resolveGlobalOptions(globalOptions, args, toKebab), args)
-}
-
-function resolveGlobalOptions(
-  globalOptions: ReadonlyMap<string, ArgSchema> | undefined,
-  args: Args | undefined,
-  toKebab: boolean | undefined
-): Args | undefined {
-  if (!globalOptions) {
-    return undefined
-  }
-
-  const shortNames = new Set<string>()
-  const optionNames = new Set<string>()
-  for (const [name, schema] of Object.entries(args || {})) {
-    if (schema.type !== 'positional') {
-      optionNames.add(resolveOptionName(name, schema, toKebab))
-      if (schema.short) {
-        shortNames.add(schema.short)
-      }
+  const own: Args = Object.assign(create<Args>(), args)
+  // the arguments of the command, by the names that they are written under on the command line
+  const optionNames = new Map<string, string>()
+  const shortNames = new Map<string, string>()
+  for (const [name, schema] of Object.entries(own)) {
+    if (schema.type === 'positional') {
+      continue
+    }
+    const optionName = resolveOptionName(name, schema, toKebab)
+    if (command && optionNames.has(optionName)) {
+      throw new TypeError(
+        `Arguments '${optionNames.get(optionName)}' and '${name}' of the command '${command}' are both '--${optionName}': rename one of them`
+      )
+    }
+    optionNames.set(optionName, name)
+    if (!schema.short) {
+      continue
+    }
+    const taken = shortNames.get(schema.short)
+    if (taken === undefined) {
+      shortNames.set(schema.short, name)
+      continue
+    }
+    // a copy, because the schema belongs to the definition of the command
+    own[name] = { ...schema, short: undefined }
+    if (command) {
+      console.warn(
+        `Short name '-${schema.short}' of the argument '${name}' of the command '${command}' is already used by '${taken}'. ` +
+          `Argument '${name}' is used without it.`
+      )
     }
   }
 
   const resolved = create<Args>()
-  for (const [name, schema] of globalOptions) {
+  for (const [name, schema] of globalOptions ?? []) {
     /**
      * NOTE(kazupon): `toKebab` can bring two different keys under one name on the command line, such as
      * `dryRun` and `dry-run`, and the command owns that name too, so the global option is left out. One
      * with the same key as an argument of the command is replaced where it is merged.
      */
-    if (
-      optionNames.has(resolveOptionName(name, schema, toKebab)) &&
-      !Object.hasOwn(args || {}, name)
-    ) {
+    if (optionNames.has(resolveOptionName(name, schema, toKebab)) && !Object.hasOwn(own, name)) {
       continue
     }
     /**
@@ -73,7 +85,7 @@ function resolveGlobalOptions(
       schema.short && shortNames.has(schema.short) ? { ...schema, short: undefined } : schema
   }
 
-  return resolved
+  return Object.assign(resolved, own) as A
 }
 
 /**

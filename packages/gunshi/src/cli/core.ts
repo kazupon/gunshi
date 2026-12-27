@@ -201,7 +201,8 @@ export async function cliCore<G extends GunshiParamsConstraint = DefaultGunshiPa
   const args = resolveCommandArgs<ExtractArgs<G>>(
     pluginContext.globalOptions,
     commandArgs,
-    resolvedCommand.toKebab
+    resolvedCommand.toKebab,
+    resolvedCommand.name || targetCommandName || ANONYMOUS_COMMAND_NAME
   )
 
   /**

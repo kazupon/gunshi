@@ -183,11 +183,13 @@ export function resolveOptionNames(args: Args, toKebab?: boolean): Set<string> {
  * The global options belong to no command definition, so they are merged into the arguments of the
  * command. An argument of the command shadows the global option of the same name, as it is written on
  * the command line, and it shadows the same way by short name: a global option gives up its short name
- * to an argument of the command that claims the same letter, and keeps its long name.
+ * to an argument of the command that claims the same letter, and keeps its long name. Among the arguments
+ * of the command, the first one that declares a short name keeps it.
  *
  * NOTE(kazupon): a copy of the function that the core of gunshi resolves the arguments with. The
  * core does not export its own, to keep it out of the public API. `@gunshi/plugin-completion`
- * completes the arguments with this copy, and the tests pin it to the results of the core.
+ * completes the arguments with this copy, and the tests pin it to the results of the core. Only the core
+ * reports two arguments that are written the same, for the command that runs.
  *
  * @param globalOptions - The global options that plugins registered with `addGlobalOption`.
  * @param args - The {@linkcode Args | arguments} that the command declares.
@@ -199,40 +201,30 @@ export function resolveCommandArgs<A extends Args = Args>(
   args?: A,
   toKebab?: boolean
 ): A {
-  return Object.assign(create<A>(), resolveGlobalOptions(globalOptions, args, toKebab), args)
-}
-
-function resolveGlobalOptions(
-  globalOptions: ReadonlyMap<string, ArgSchema> | undefined,
-  args: Args | undefined,
-  toKebab: boolean | undefined
-): Args | undefined {
-  if (!globalOptions) {
-    return undefined
-  }
-
+  const own: Args = Object.assign(create<Args>(), args)
   const shortNames = new Set<string>()
   const optionNames = new Set<string>()
-  for (const [name, schema] of Object.entries(args || {})) {
-    if (schema.type !== 'positional') {
-      optionNames.add(resolveDisplayName(name, schema, toKebab))
-      if (schema.short) {
-        shortNames.add(schema.short)
+  for (const [name, schema] of Object.entries(own)) {
+    if (schema.type === 'positional') {
+      continue
+    }
+    optionNames.add(resolveDisplayName(name, schema, toKebab))
+    if (schema.short) {
+      if (shortNames.has(schema.short)) {
+        own[name] = { ...schema, short: undefined }
       }
+      shortNames.add(schema.short)
     }
   }
 
   const resolved = create<Args>()
-  for (const [name, schema] of globalOptions) {
+  for (const [name, schema] of globalOptions ?? []) {
     /**
      * NOTE(kazupon): `toKebab` can bring two different keys under one name on the command line, such as
      * `dryRun` and `dry-run`, and the command owns that name too, so the global option is left out. One
      * with the same key as an argument of the command is replaced where it is merged.
      */
-    if (
-      optionNames.has(resolveDisplayName(name, schema, toKebab)) &&
-      !Object.hasOwn(args || {}, name)
-    ) {
+    if (optionNames.has(resolveDisplayName(name, schema, toKebab)) && !Object.hasOwn(own, name)) {
       continue
     }
     /**
@@ -243,7 +235,7 @@ function resolveGlobalOptions(
       schema.short && shortNames.has(schema.short) ? { ...schema, short: undefined } : schema
   }
 
-  return resolved
+  return Object.assign(resolved, own) as A
 }
 
 /**

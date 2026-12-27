@@ -158,7 +158,7 @@ These, with `name`, `description`, `args`, `examples`, `run`, `toKebab` and `sub
 Each option can have the following properties:
 
 - `type`: The data type: 'string', 'number', 'boolean', 'enum', 'positional' or 'custom'
-- `short`: A single-character alias for the option (e.g., `-n` as a shorthand for `--name`), making commands quicker to type for frequent use.
+- `short`: A single-character alias for the option (e.g., `-n` as a shorthand for `--name`), making commands quicker to type for frequent use. A letter belongs to one option of a command: when two options declare the same one, the first keeps it, and Gunshi warns.
   <!-- eslint-disable markdown/no-missing-label-refs -->
   > [!TIP] Multiple boolean short option flags can be grouped together.
   > (e.g., `-Vb` is equivalent to `-V -b`). Options requiring values (like `string`, `number`, `enum`) cannot be part of a group.
@@ -640,6 +640,7 @@ When `toKebab` is enabled:
 - Argument names are converted from camelCase to kebab-case in help text and usage information
 - Parameter placeholders are also displayed in kebab-case (e.g., `--user-name <user-name>`)
 - Negatable boolean options use kebab-case (e.g., `--no-auto-save` for `autoSave: { type: 'boolean', negatable: true, toKebab: true }`)
+- Two arguments of a command cannot be written the same: a command with both `userName` and `'user-name'` throws a `TypeError` when it runs
 
 <!-- eslint-disable markdown/no-missing-label-refs -->
 
