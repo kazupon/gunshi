@@ -283,6 +283,155 @@ describe('an object given to cli() as the command (#931)', () => {
     )
   })
 
+  test('cli() types a function of the command and a hook that another function wraps', async () => {
+    const wrap =
+      <T extends unknown[], R>(fn: (...args: T) => R) =>
+      (...args: T): R =>
+        fn(...args)
+    const deploy = define({ name: 'deploy', args: { replicas: { type: 'number', default: 1 } } })
+    await cli(
+      [],
+      {
+        name: 'deploy',
+        args: { replicas: { type: 'number', default: 1 } },
+        examples: wrap(async ctx => {
+          expectTypeOf(ctx.values.replicas).toEqualTypeOf<number>()
+          return 'deploy --replicas 3'
+        }),
+        run: wrap(ctx => {
+          expectTypeOf(ctx.values.replicas).toEqualTypeOf<number>()
+        })
+      },
+      {
+        onBeforeCommand: wrap(ctx => {
+          expectTypeOf(ctx.values.replicas).toEqualTypeOf<number>()
+        }),
+        onErrorCommand: wrap((ctx, error) => {
+          expectTypeOf(ctx.values.replicas).toEqualTypeOf<number>()
+          expectTypeOf(error).toEqualTypeOf<Error>()
+        })
+      }
+    )
+    await cli([], deploy, {
+      onBeforeCommand: wrap(ctx => {
+        expectTypeOf(ctx.values.replicas).toEqualTypeOf<number>()
+      })
+    })
+    await boneCli([], {
+      name: 'deploy',
+      args: { replicas: { type: 'number', default: 1 } },
+      run: wrap(ctx => {
+        expectTypeOf(ctx.values.replicas).toEqualTypeOf<number>()
+      })
+    })
+  })
+
+  test('cli() takes a wrapped function that destructures its context, next to a parse without a type', async () => {
+    const wrap =
+      <T extends unknown[], R>(fn: (...args: T) => R) =>
+      (...args: T): R =>
+        fn(...args)
+    const serve = (_dir: string) => {}
+    await cli([], {
+      name: 'serve',
+      args: {
+        dir: { type: 'string', required: true },
+        port: { type: 'custom', parse: value => Number(value) }
+      },
+      run: wrap(({ values }) => serve(values.dir))
+    })
+  })
+
+  test('cli() types the values in a function with type parameters', async () => {
+    const common = { config: { type: 'string', required: true } } as const
+    const start = <A extends Args>(args: A) =>
+      cli(
+        [],
+        {
+          name: 'app',
+          args: { ...args, ...common },
+          run: ctx => {
+            expectTypeOf(ctx.values.config).toEqualTypeOf<string>()
+          }
+        },
+        {
+          onBeforeCommand: ctx => {
+            expectTypeOf(ctx.values.config).toEqualTypeOf<string>()
+          }
+        }
+      )
+    await start({ port: { type: 'number' } })
+    const startWithCommon = <A extends typeof common>(args: A) =>
+      cli([], {
+        name: 'app',
+        args,
+        run: ctx => {
+          expectTypeOf(ctx.values.config).toEqualTypeOf<string>()
+        }
+      })
+    await startWithCommon({ ...common, port: { type: 'number' } })
+    const startWith = <A extends Args>(args: A, main: CommandRunner<{ args: A; extensions: {} }>) =>
+      cli([], { name: 'app', args, run: async ctx => main(ctx) })
+    await startWith({ port: { type: 'number', default: 3000 } }, ctx => {
+      expectTypeOf(ctx.values.port).toEqualTypeOf<number>()
+    })
+  })
+
+  test('cli() types the values of the arguments that a condition chooses', async () => {
+    const dev = Date.now() > 0
+    const devArgs = { port: { type: 'number', default: 3000 } } as const
+    const buildArgs = { outDir: { type: 'string', required: true } } as const
+    await cli(
+      [],
+      {
+        name: 'app',
+        args: { force: { type: 'boolean' }, ...(dev ? devArgs : buildArgs) },
+        run: ctx => {
+          if ('port' in ctx.values) {
+            expectTypeOf(ctx.values.port).toEqualTypeOf<number>()
+          } else {
+            expectTypeOf(ctx.values.outDir).toEqualTypeOf<string>()
+          }
+        }
+      },
+      {
+        onBeforeCommand: ctx => {
+          if ('port' in ctx.values) {
+            expectTypeOf(ctx.values.port).toEqualTypeOf<number>()
+          } else {
+            expectTypeOf(ctx.values.outDir).toEqualTypeOf<string>()
+          }
+        }
+      }
+    )
+  })
+
+  test('cli() takes the options of the CLI that calls it', async () => {
+    const args = { config: { type: 'string', required: true } } as const
+    await cli([], {
+      name: 'app',
+      args,
+      run: async ctx => {
+        const dev = {
+          name: 'dev',
+          args: { ...args, port: { type: 'number', default: 3000 } },
+          run: () => {}
+        } as const
+        await cli(ctx.rest, dev, ctx.env)
+        await cli(
+          ctx.rest,
+          {
+            ...dev,
+            run: child => {
+              expectTypeOf(child.values.port).toEqualTypeOf<number>()
+            }
+          },
+          { ...ctx.env, name: 'dev' }
+        )
+      }
+    })
+  })
+
   test('cli() takes the type parameter, which types the values with the extensions', async () => {
     const entryArgs = { output: { type: 'string', default: 'json' } } as const
     await cli<{ args: typeof entryArgs; extensions: { logger: Logger } }>([], {
@@ -358,6 +507,27 @@ describe('an object given to cli() as the command (#931)', () => {
       ctx.extensions.perf.start = 1
     }
     await cli([], entry, { onBeforeCommand })
+  })
+
+  test('cli() reports an option that is not valid at the option, also when the command is a function', async () => {
+    await cli([], run, {
+      // @ts-expect-error `desc` is not an option
+      desc: 'Deploy an app'
+    })
+    await boneCli([], run, {
+      // @ts-expect-error `desc` is not an option
+      desc: 'Deploy an app'
+    })
+  })
+
+  test('a function that takes the parameters of cli() takes a runner, and has the type of cli()', async () => {
+    const start = async (...params: Parameters<typeof cli>) => cli(...params)
+    await start([], run)
+    await start([], define({ name: 'deploy', run }))
+    const typed: typeof cli = start
+    await typed([], run)
+    const describeEntry = (entry: Parameters<typeof cli>[1]) => entry.description
+    expectTypeOf(describeEntry).returns.toEqualTypeOf<string | undefined>()
   })
 
   test('cli() rejects an object in a variable whose `type` is widened to a string', async () => {

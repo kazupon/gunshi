@@ -16,7 +16,7 @@ import type {
   GunshiParams,
   LazyCommand
 } from '../types.ts'
-import type { EntryCommandable, NoInferParams } from './entry-types.ts'
+import type { CliEntry, EntryCommandable, EntryParams, NoInferParams } from './entry-types.ts'
 
 /**
  * Run the command, without the built-in plugins: by default, `--help` and `--version` are unknown options, which make
@@ -26,23 +26,25 @@ import type { EntryCommandable, NoInferParams } from './entry-types.ts'
  * inferred from them, and a key that an argument does not have is an error.
  *
  * @typeParam A - The type of {@linkcode Args | arguments} of the entry command, inferred from its `args`.
- * @typeParam G - A type extending {@linkcode GunshiParams}, which is not inferred: `{ args: A; extensions: {} }`.
  *
  * @param args - Command line arguments
  * @param entry - A {@link Command | entry command}, an {@link CommandRunner | inline command runner}, or a {@link LazyCommand | lazily-loaded command}
  * @param options - A {@link CliOptions | CLI options}
  * @returns A rendered usage or undefined. if you will use {@linkcode CliOptions.usageSilent} option, it will return rendered usage string.
  */
-export async function cli<
-  A extends Args = Args,
-  G extends GunshiParams = { args: A; extensions: {} }
->(
+export async function cli<A extends Args = Args>(
   args: string[],
   entry:
-    | (Command<NoInferParams<G>> & { args?: A & UnknownArgKeys<A> })
-    | CommandRunner<NoInferParams<G>>
-    | LazyCommand<NoInferParams<G>>,
-  options?: CliOptions<NoInferParams<G>>
+    | (Omit<Command<EntryParams<NoInferParams<A>>>, 'args'> & {
+        /**
+         * Command arguments.
+         * Each argument can include a description property to describe the argument in usage.
+         */
+        args?: A & UnknownArgKeys<NoInferParams<A>>
+      })
+    | CommandRunner<EntryParams<NoInferParams<A>>>
+    | LazyCommand<EntryParams<NoInferParams<A>>>,
+  options?: CliOptions<EntryParams<NoInferParams<A>>>
 ): Promise<string | undefined>
 
 /**
@@ -89,7 +91,8 @@ export async function cli<G extends GunshiParams = DefaultGunshiParams>(
  * This overload takes a command of another copy of the types of gunshi, such as a command of `@gunshi/definition`,
  * whose types the overloads above cannot compare. `@gunshi/bone` exports no `define`, so a CLI on it defines its
  * commands with another package. Its arguments are checked as `Args`, and its runner returns what a runner returns. It
- * must be the last of the overloads.
+ * also takes a runner, for a choice between such a command and a runner, and so that the error of an option that is not
+ * valid is at the option. It must be the last of the overloads.
  *
  * @param args - Command line arguments
  * @param entry - A command-like object (command, command runner, or lazy command)
@@ -98,7 +101,7 @@ export async function cli<G extends GunshiParams = DefaultGunshiParams>(
  */
 export async function cli(
   args: string[],
-  entry: EntryCommandable,
+  entry: CliEntry,
   options?: CliOptions
 ): Promise<string | undefined>
 
