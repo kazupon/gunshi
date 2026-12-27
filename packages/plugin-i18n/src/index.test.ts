@@ -678,6 +678,22 @@ describe('the descriptions of the options in the help', () => {
       })
     }
   )
+
+  test('the built-in resource of the locale is used, also when it has the default messages', async () => {
+    const descriptions = await describeOptions(list, {
+      locale: 'en-GB',
+      builtinResources: {
+        'en-US': { help: 'Show the help', json: 'Print the result as JSON' },
+        'en-GB': resources['en-US']
+      }
+    })
+
+    expect(descriptions).toEqual({
+      json: 'Output the result as JSON',
+      help: 'Display this help message',
+      version: 'Display this version'
+    })
+  })
 })
 
 describe('extension: loadResource', () => {

@@ -233,8 +233,8 @@ export default function i18n(
           const builtinKey = resolveBuiltInKey('json')
           const message = [
             adapter.getMessage(localeStr, jsonKey),
-            localeBuiltinResources.get(localeStr)?.[builtinKey],
-            localeBuiltinResources.get(DEFAULT_LOCALE)?.[builtinKey]
+            localeBuiltinResources.get(localeStr)?.[builtinKey] ??
+              localeBuiltinResources.get(DEFAULT_LOCALE)?.[builtinKey]
           ].find(text => text && text !== DefaultResource.json)
           if (message) {
             resource[jsonKey] ??= message
