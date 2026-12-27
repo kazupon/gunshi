@@ -119,7 +119,7 @@ export function isLazyCommand<G extends GunshiParamsConstraint = DefaultGunshiPa
  * without it, as any command without `run`, which the CLI fails with when it runs, unless it has sub-commands.
  *
  * @param cmd - A {@link Commandable} or {@link LazyCommand} to resolve
- * @param name - Optional name of the command, if not provided, it will use the name from the command itself.
+ * @param name - Optional name, which is used when the command has no name of its own.
  * @param needRunResolving - Whether to run the loader of a lazy command. It runs on every call, as its result is not kept.
  * @returns A resolved {@link Command}, which is frozen
  */

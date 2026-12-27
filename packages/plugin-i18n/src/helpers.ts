@@ -143,6 +143,12 @@ type WithI18nResourceResult<
  *         }
  *       }
  *       // other locales ...
+ *       default: {
+ *         return {
+ *           'description': 'Greet someone',
+ *           'arg:name': 'Name to greet'
+ *         }
+ *       }
  *     }
  *   },
  *   run: ctx => {
@@ -210,7 +216,7 @@ export type DefineI18nWithTypesReturn<
  * Define an i18n-aware {@link I18nCommand | command} with types
  *
  * This helper function allows specifying the type parameter of {@linkcode GunshiParams}
- * while inferring the {@linkcode Args} type, {@linkcode ExtendContext} type from the definition.
+ * while inferring the {@linkcode Args} type from the definition.
  *
  * @example
  * ```ts
@@ -233,6 +239,12 @@ export type DefineI18nWithTypesReturn<
  *         }
  *       }
  *       // other locales ...
+ *       default: {
+ *         return {
+ *           'description': 'Greet someone',
+ *           'arg:name': 'Name to greet'
+ *         }
+ *       }
  *     }
  *   },
  *   run: ctx => {

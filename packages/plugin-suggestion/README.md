@@ -85,9 +85,10 @@ The suggestion hint uses the built-in resource key `err:suggestion:did-you-mean`
 ```ts
 import i18n from '@gunshi/plugin-i18n'
 import { suggestion } from '@gunshi/plugin-suggestion'
+import resources from '@gunshi/resources'
 
 await cli(argv, command, {
-  plugins: [i18n({ locale: 'ja-JP' }), suggestion()]
+  plugins: [i18n({ locale: 'ja-JP', builtinResources: resources }), suggestion()]
 })
 ```
 

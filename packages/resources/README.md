@@ -27,7 +27,7 @@ bun add @gunshi/resources
 ```ts
 import resources from '@gunshi/resources'
 
-console.log(resources['en-US']) // display en-US reousrces
+console.log(resources['en-US']) // display en-US resources
 console.log(resources['ja-JP']) // display ja-JP resources
 ```
 
@@ -55,7 +55,7 @@ Keys for built-in functionalities are handled by Gunshi's default locales. The c
 - `FORMORE` - Footer text for additional help
 - `NEGATABLE` - Description of the negated form of an option, which places the option with `{$option}` (e.g., "Negate --verbose"). A text without `{$option}` has the option put after it
 - `DEFAULT` - Prefix for default values (e.g., "default: 5")
-- `CHOICES` - Prefix for available choices (e.g., "choices: red, green, blue")
+- `CHOICES` - Prefix for available choices (e.g., "choices: red | green | blue")
 - `CAUSEDBY` - Heading of the lines of the causes of a `CommandError` (e.g., "Caused by: connect ECONNREFUSED 127.0.0.1:5432")
 - `DEPRECATED` - Sentence that tells that a command or an argument is deprecated, which places its name with `{$name}` (e.g., "push is deprecated."). The text of its `deprecated`, which tells what to use instead, follows the sentence
 - `json` - Description for the `--json` option of `jsonArgs` ("Output the result as JSON")
@@ -64,7 +64,10 @@ Keys for built-in functionalities are handled by Gunshi's default locales. The c
 - `err:json:not-supported`, `err:json:invalid-result`, `err:json:unserializable-result` - Messages of the errors of the JSON output
 - `help` - Description for the help option ("Display this help message")
 - `version` - Description for the version option ("Display this version")
-  The following keys are provided for each locale:
+- `COMMAND`, `SUBCOMMAND` - Placeholders of a name: `COMMAND` stands for a CLI without a `name` in its usage (e.g., "COMMAND [OPTIONS]"), and for any command (e.g., "my-cli <COMMAND> --help")
+- `err:arg:*` - Messages of the errors of the arguments (e.g., "Unknown option: --prot" of `err:arg:unknown-option`)
+- `err:cmd:*` - Messages of the errors of finding the command to run (e.g., "Command not found: nope" of `err:cmd:not-found`)
+- `err:suggestion:did-you-mean` - Hint of `@gunshi/plugin-suggestion` (e.g., "Did you mean --port?")
 
 ## 🌍 Supported Locales
 

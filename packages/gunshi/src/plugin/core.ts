@@ -119,7 +119,7 @@ export type PluginExtension<
 > = (ctx: CommandContextCore<G>, cmd: Command<G>) => Awaitable<T>
 
 /**
- * Plugin extension callback, which is called when the plugin is extended with `extension` option.
+ * Plugin extension callback, which is called right after the extension of the plugin is created, and for a plugin without `extension` too.
  *
  * @typeParam G - A type extending {@linkcode GunshiParams} to specify the shape of {@linkcode CommandContext} and {@linkcode Command}.
  *
@@ -239,7 +239,7 @@ export interface PluginOptions<
    */
   extension?: PluginExt
   /**
-   * Callback for when the plugin is extended with `extension` option.
+   * Callback that is called right after the extension of the plugin is created, and for a plugin without `extension` too.
    */
   onExtension?: OnPluginExtension<MergedExt>
 }

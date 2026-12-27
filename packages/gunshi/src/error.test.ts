@@ -30,7 +30,7 @@ const ARGS_VALIDATION_ERROR_BRAND = Symbol.for('args-tokens.ArgsValidationError'
 
 /**
  * Stand-ins for the duplicated class copies that `@gunshi/plugin` ships: it is bundled
- * with `noExternal: ['gunshi/plugin']`, so a plugin importing these guards holds a
+ * with `alwaysBundle: ['gunshi/plugin', 'gunshi/utils']`, so a plugin importing these guards holds a
  * different class object than the one `gunshi` throws with, and `instanceof` cannot match.
  * Like the real constructors, they set every property of the class, and the brand.
  */

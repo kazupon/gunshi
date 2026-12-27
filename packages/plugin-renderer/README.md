@@ -26,7 +26,9 @@ bun add @gunshi/plugin-renderer
 ## 🚀 Usage
 
 ```ts
-import { cli, define } from 'gunshi'
+import { cli } from '@gunshi/bone'
+import { define } from '@gunshi/definition'
+import global from '@gunshi/plugin-global'
 import renderer from '@gunshi/plugin-renderer'
 
 const command = define({
@@ -48,7 +50,7 @@ const command = define({
       description: 'Force deployment without confirmation'
     }
   },
-  examples: ['$ deploy production --force', '$ deploy production us-east-1 --force'],
+  examples: '$ deploy-cli production --force\n$ deploy-cli production us-east-1 --force',
   run: async ctx => {
     const region = ctx.values.region ? ` in ${ctx.values.region}` : ''
     console.log(`Deploying to ${ctx.values.environment}${region}...`)
@@ -59,10 +61,18 @@ await cli(process.argv.slice(2), command, {
   name: 'deploy-cli',
   version: '1.0.0',
   plugins: [
+    global(), // Adds --help and --version options
     renderer() // Adds automatic help/usage rendering
   ]
 })
 ```
+
+<!-- eslint-disable markdown/no-missing-label-refs -->
+
+> [!TIP]
+> This plugin is installed in gunshi **by default**. Add it yourself only to the `cli()` of `@gunshi/bone`, which has no plugins.
+
+<!-- eslint-enable markdown/no-missing-label-refs -->
 
 <!-- eslint-disable markdown/no-missing-label-refs -->
 
@@ -77,7 +87,7 @@ await cli(process.argv.slice(2), command, {
 
 This plugin automatically handles rendering for:
 
-- **Command Headers**: Displays command name and description
+- **Headers**: Displays the description, the name and the version of the CLI, which you give to `cli()`
 - **Usage Information**: Shows usage syntax, arguments, options, examples, and subcommands
 - **Validation Errors**: Formats validation errors in a user-friendly way
 
@@ -93,22 +103,23 @@ The plugin provides smart text rendering with automatic fallback:
 When a user runs `--help`, the output looks like:
 
 ```sh
-deploy - Deploy your application
+deploy-cli (deploy-cli v1.0.0)
 
 USAGE:
-  deploy [OPTIONS] <environment> [<region>]
+  deploy-cli [OPTIONS] <environment> [<region>]
 
 ARGUMENTS:
-  environment          Target environment
-  region               Optional deployment region
+  environment           Target environment
+  region                Optional deployment region
 
 OPTIONS:
-  -f, --force          Force deployment without confirmation
-  -h, --help           Display this help message
+  -f, --force            Force deployment without confirmation
+  -h, --help             Display this help message
+  -v, --version          Display this version
 
 EXAMPLES:
-  $ deploy production --force
-  $ deploy production us-east-1 --force
+  $ deploy-cli production --force
+  $ deploy-cli production us-east-1 --force
 ```
 
 ### Exported Functions
@@ -140,7 +151,7 @@ Available extensions:
 
 ```ts
 import { cli, define } from 'gunshi'
-import renderer, { pluginId as rendererId } from '@gunshi/plugin-renderer'
+import { pluginId as rendererId } from '@gunshi/plugin-renderer'
 
 const deploy = define({
   name: 'deploy',
@@ -160,6 +171,7 @@ const test = define({
 
 const entry = define({
   name: 'tools',
+  description: 'Tools for the project',
   run: async ctx => {
     // Access renderer extensions
     const { text, loadCommands } = ctx.extensions[rendererId]
@@ -182,18 +194,17 @@ const subCommands = new Map()
 subCommands.set(deploy.name, deploy)
 subCommands.set(test.name, test)
 
-await cli(process.argv.slice(2), command, {
+await cli(process.argv.slice(2), entry, {
   name: 'tools-cli',
   version: '1.0.0',
   subCommands,
-  plugins: [renderer()],
 
   // Optional: Custom renderers
   renderHeader: async ctx => {
     return `=== ${ctx.env.name} v${ctx.env.version} ===`
   },
   renderUsage: async ctx => {
-    // Your custom usage renderer
+    return `Usage: ${ctx.env.name} <command>`
   }
 })
 ```
@@ -203,8 +214,7 @@ await cli(process.argv.slice(2), command, {
 The renderer plugin has an optional peer dependency on `@gunshi/plugin-i18n`, so install it in your project to use it. When both plugins are used together, all rendered text automatically uses translations:
 
 ```ts
-import { cli } from 'gunshi'
-import renderer from '@gunshi/plugin-renderer'
+import { cli } from 'gunshi' // includes the renderer plugin, which will use Japanese translations
 import i18n from '@gunshi/plugin-i18n'
 import resources from '@gunshi/resources'
 
@@ -213,8 +223,7 @@ await cli(args, command, {
     i18n({
       locale: 'ja-JP',
       builtinResources: resources // Uses built-in resources from `@gunshi/resources`
-    }),
-    renderer() // Will use Japanese translations
+    })
   ]
 })
 ```

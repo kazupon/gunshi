@@ -6,6 +6,7 @@
  * - `defineWithTypes`: A function to define a command with specific type parameters.
  * - `lazy`: A function to lazily load a command.
  * - `lazyWithTypes`: A function to lazily load a command with specific type parameters.
+ * - `createCommandContext`: A function to create a command context, mainly for testing purposes.
  * - `CommandError` and `isCommandError`: An error for the failures that a command expects, and its guard.
  * - `jsonArgs`: The argument that a command spreads into its `args` to support `--json`.
  * - Some basic type definitions, such as `Command`, `LazyCommand`, etc.
@@ -224,7 +225,7 @@ export type DefineWithTypesReturn<
  * Define a {@link Command | command} with types
  *
  * This helper function allows specifying the type parameter of {@link GunshiParamsConstraint}
- * while inferring the {@link Args} type, {@link ExtendContext} type from the definition.
+ * while inferring the {@link Args} type from the definition.
  *
  * @example
  * ```ts
@@ -321,7 +322,7 @@ type LoadedCommand<G extends GunshiParamsConstraint> = Omit<
  * @example
  * ```ts
  * // load command with dynamic importing
- * const test = lazy(() => import('./commands/test'))
+ * const test = lazy(() => import('./commands/test.js').then(m => m.default))
  * ```
  *
  * @typeParam A - An {@link Args} type
@@ -486,8 +487,8 @@ export type LazyWithTypesReturn<FullG extends GunshiParamsConstraint> = <
 /**
  * Define a {@link LazyCommand | lazy command} with specific type parameters.
  *
- * This helper function allows specifying the type parameter of {@link GunshiParamsConstraint}
- * while inferring the {@link Args} type, {@link ExtendContext} type from the definition.
+ * This helper function allows specifying the type parameter of {@link GunshiParamsConstraint}.
+ * The {@link Args} type is not inferred from the definition: specify it too, to type the values.
  *
  * @example
  * ```ts
@@ -498,16 +499,18 @@ export type LazyWithTypesReturn<FullG extends GunshiParamsConstraint> = <
  *     return ctx => {
  *       // Command runner implementation
  *       ctx.extensions.logger?.log('Command executed')
+ *     }
  *   },
- *  {
- *   name: 'lazy-command',
- *   args: {
- *     opt: {
- *       type: 'string',
- *       description: 'An optional string argument',
- *       required: false,
- *     },
- *   },
+ *   {
+ *     name: 'lazy-command',
+ *     args: {
+ *       opt: {
+ *         type: 'string',
+ *         description: 'An optional string argument',
+ *         required: false
+ *       }
+ *     }
+ *   }
  * )
  * ```
  *

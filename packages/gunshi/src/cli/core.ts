@@ -69,7 +69,7 @@ type InternalCliOptions<G extends GunshiParamsConstraint> = Omit<CliOptions<G>, 
  * @param options - A {@link CliOptions | CLI options}
  * @param plugins - An array of {@link Plugin | plugins} to be applied
  * @param usageOnly - Whether to render the usage of the command instead of running it, which is what `generate` of `gunshi/generator` asks for
- * @returns A rendered usage or undefined. if you will use {@link CliOptions.usageSilent} option, it will return rendered usage string.
+ * @returns The string that the command returns, or the text of the help or of the version that the global options plugin prints, otherwise `undefined`. With {@link CliOptions.usageSilent}, that text is returned without being printed.
  */
 export async function cliCore<G extends GunshiParamsConstraint = DefaultGunshiParams>(
   argv: string[],

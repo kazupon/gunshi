@@ -1,7 +1,7 @@
 /**
  * gunshi cli bone (minimum) entry point.
  *
- * This entry point exports the bellow APIs and types.
+ * This entry point exports the below APIs and types.
  * - `cli`: The main CLI function to run the command, **not included `global options` and `usage renderer` built-in plugins**.
  * - some basic type definitions only.
  *

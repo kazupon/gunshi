@@ -35,10 +35,10 @@ bun add @gunshi/plugin-completion
 ## 🚀 Usage
 
 ```ts
-import { cli } from 'gunshi'
+import { cli, define } from 'gunshi'
 import completion from '@gunshi/plugin-completion'
 
-const command = {
+const command = define({
   name: 'deploy',
   args: {
     environment: {
@@ -55,7 +55,7 @@ const command = {
   run: ctx => {
     console.log(`Deploying to ${ctx.values.environment}`)
   }
-}
+})
 
 await cli(process.argv.slice(2), command, {
   name: 'my-cli',
@@ -92,8 +92,8 @@ my-cli complete bash > ~/.my-cli-completion.bash
 source ~/.my-cli-completion.bash
 
 # Now tab completion works!
-my-cli dep<TAB>  # Completes to: my-cli deploy
-my-cli deploy --env<TAB>  # Completes to: my-cli deploy --environment
+my-cli --env<TAB>  # Completes to: my-cli --environment
+my-cli --config <TAB>  # Offers: prod.json, dev.json and test.json
 ```
 
 The help lists the `complete` command only alongside the other commands of your CLI. The help of a CLI of a single command describes that command alone, without a `COMMANDS` section, so tell the users of your CLI how to install the completion, as in [Shell Completion Setup](#shell-completion-setup).
@@ -126,6 +126,8 @@ Shell completion requires your CLI command to be executable from the generated c
 The plugin currently supports completion script generation for Node.js, Bun source execution, and Bun single-file executables.
 
 The script completes the command named by the `name` of `cli()`, so give your CLI a `name`: without it, printing the script reports an error.
+
+The script for Bash also needs the [`bash-completion`](https://github.com/scop/bash-completion) package.
 
 ### Setup by Shell
 
@@ -257,7 +259,7 @@ If you need system-wide completions:
 
 ### Updating Completions
 
-When your CLI updates with new commands or options:
+The script asks your CLI for the candidates each time, so new commands and options are completed without an update. When the `name` or the path of your CLI changes, or the path of its runtime, such as with another version of Node.js:
 
 1. Regenerate the completion script: `your-cli complete <shell> > <path-to-completion-file>`
 2. Reload your shell or start a new session
@@ -314,16 +316,17 @@ completion({
 
 ### Internationalization Support
 
-When used with `@gunshi/plugin-i18n`, completion descriptions are automatically localized. It is an optional peer dependency, so install it in your project to use it:
+When used with `@gunshi/plugin-i18n`, completion descriptions are automatically localized. It is an optional peer dependency, so install it in your project to use it, with `@gunshi/resources` for the built-in descriptions:
 
 ```ts
 import completion from '@gunshi/plugin-completion'
 import i18n from '@gunshi/plugin-i18n'
+import resources from '@gunshi/resources'
 
 await cli(args, command, {
   plugins: [
-    i18n({ locale: 'ja-JP' }),
-    completion() // Descriptions will be shown in Japanese
+    i18n({ locale: 'ja-JP', builtinResources: resources }),
+    completion() // Shows the descriptions in Japanese: the built-in ones, and those of the `resource` of the command
   ]
 })
 ```
@@ -363,7 +366,7 @@ The commands that are offered as candidates never run their loaders. They are de
 
 ### Global Options
 
-The options that plugins register with `addGlobalOption`, such as `--help` and `--version` of `@gunshi/plugin-global`, are completed for every command. They come before the options of the command itself, like the usage lists them, and an argument of a command shadows the global option of the same name, as it does when the command runs.
+The options that plugins register with `addGlobalOption`, such as `--help` and `--version` of `@gunshi/plugin-global`, are completed for every command. They come before the options of the command itself, and an argument of a command shadows the global option of the same name, as it does when the command runs. In a sub-command, the value of an option that shadows a global option without a value, such as `version` for `--version`, is not completed after `--version <TAB>`. It is completed after its short name, and, except in Bash, after `=`, as in `--version=<TAB>`.
 
 A global option that takes a value is completed with the handler that is configured for the command being completed:
 
@@ -467,7 +470,7 @@ The completion plugin has an optional dependency on the i18n plugin:
 
 - **Plugin ID**: `g:i18n` (optional)
 - **Purpose**: Provides localized descriptions for completions
-- **Effect**: When the i18n plugin is present, all command and argument descriptions are automatically translated to the current locale
+- **Effect**: When the i18n plugin is present, the descriptions of the commands and the arguments that have a resource for the current locale are shown in that locale
 
 ## 🧩 Context Extensions
 

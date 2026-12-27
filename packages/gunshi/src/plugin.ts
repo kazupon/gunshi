@@ -5,7 +5,7 @@
  * ```js
  * import { plugin } from 'gunshi/plugin'
  *
- * export default yourPlugin() {
+ * export default function yourPlugin() {
  *   return plugin({
  *     id: 'your-plugin-id',
  *     setup: (ctx) => {
