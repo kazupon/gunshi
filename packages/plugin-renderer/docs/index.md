@@ -5,8 +5,9 @@ The entry point of usage renderer plugin
 ## Example
 
 ```js
+import { cli } from '@gunshi/bone'
+import global from '@gunshi/plugin-global'
 import renderer from '@gunshi/plugin-renderer'
-import { cli } from 'gunshi'
 
 const entry = (ctx) => {
   // ...
@@ -16,6 +17,7 @@ await cli(process.argv.slice(2), entry, {
   // ...
 
   plugins: [
+    global(),
     renderer()
   ],
 

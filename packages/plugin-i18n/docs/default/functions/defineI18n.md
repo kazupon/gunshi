@@ -16,7 +16,7 @@ export function defineI18n<
       'resource' | 'args'
     > & {
       resource?: CommandResourceFetcher<{ args: A; extensions: ExtractExtensions<G> }>
-    } & UnknownKeys<C, I18nCommand<{ args: A; extensions: ExtractExtensions<G> }>> & {
+    } & UnknownKeys<C, I18nCommand> & {
       args?: UnknownArgKeys<A>
     }): I18nCommandDefinitionResult<{ args: A; extensions: ExtractExtensions<G> }, C>
 ```
@@ -33,7 +33,7 @@ export function defineI18n<
 
 | Name | Type | Description |
 | --- | --- | --- |
-| `definition` | `C` & { `args`?: `A` } & `Omit`\<[`I18nCommand`](/packages/plugin-i18n/docs/default/interfaces/I18nCommand.md)\<{ `args`: `A`; `extensions`: `ExtractExtensions`\<`G`\> }\>, 'resource' \| 'args'\> & { `resource`?: [`CommandResourceFetcher`](/packages/plugin-i18n/docs/default/type-aliases/CommandResourceFetcher.md)\<{ `args`: `A`; `extensions`: `ExtractExtensions`\<`G`\> }\> } & `UnknownKeys`\<`C`, [`I18nCommand`](/packages/plugin-i18n/docs/default/interfaces/I18nCommand.md)\<{ `args`: `A`; `extensions`: `ExtractExtensions`\<`G`\> }\>\> & { `args`?: `UnknownArgKeys`\<`A`\> } | A [command](/packages/plugin-i18n/docs/default/interfaces/I18nCommand.md) definition with i18n support |
+| `definition` | `C` & { `args`?: `A` } & `Omit`\<[`I18nCommand`](/packages/plugin-i18n/docs/default/interfaces/I18nCommand.md)\<{ `args`: `A`; `extensions`: `ExtractExtensions`\<`G`\> }\>, 'resource' \| 'args'\> & { `resource`?: [`CommandResourceFetcher`](/packages/plugin-i18n/docs/default/type-aliases/CommandResourceFetcher.md)\<{ `args`: `A`; `extensions`: `ExtractExtensions`\<`G`\> }\> } & `UnknownKeys`\<`C`, [`I18nCommand`](/packages/plugin-i18n/docs/default/interfaces/I18nCommand.md)\> & { `args`?: `UnknownArgKeys`\<`A`\> } | A [command](/packages/plugin-i18n/docs/default/interfaces/I18nCommand.md) definition with i18n support |
 
 ## Returns
 
@@ -58,6 +58,12 @@ const greetCommand = defineI18n({
         }
       }
       // other locales ...
+      default: {
+        return {
+          'description': 'Greet someone',
+          'arg:name': 'Name to greet'
+        }
+      }
     }
   },
   run: ctx => {

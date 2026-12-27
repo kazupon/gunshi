@@ -21,7 +21,7 @@ export interface I18nExtension<G extends GunshiParams<any> = DefaultGunshiParams
 | --- | --- | --- |
 | `loadResource` | `(locale: string \| Intl.Locale, ctx: CommandContext, command: Command) => Promise<boolean>` | Load command resources. |
 | `locale` | `Intl.Locale` | Command locale |
-| `registerGlobalOptionResources` | `(option: string, resources: Record<string, string>) => void` | Register global option resources. |
+| `registerGlobalOptionResources` | `(option: string, resources: Record<string, string>) => void` | Register global option resources. The option is described by the text for the locale in use, by the one for `en-US` when there is none, and by its own `description` when there is neither. The `resource` of a command can give another text for it, under the key `arg:<option>`. An argument that a command declares under the name of the option keeps its own description. |
 | `translate` | `(key: K, values?: Record<string, unknown>) => string` | Translate a message. |
 
 ### loadResource Parameters
