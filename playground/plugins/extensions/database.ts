@@ -55,8 +55,8 @@ export default plugin<
   },
 
   onExtension: async (ctx, cmd) => {
-    // Called during Step J: Execute onExtension
-    // All extensions are now available
+    // Called during Step H: Execute onExtension
+    // The extensions of this plugin and of its dependencies are now available
 
     // Access your own extension
     const db = ctx.extensions.database

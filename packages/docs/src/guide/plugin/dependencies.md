@@ -20,15 +20,15 @@ Declaring dependencies explicitly provides several benefits:
 1. **Load Order Guarantee**: Ensures your plugin's dependencies are initialized before your plugin runs
 2. **Runtime Safety**: Prevents runtime errors from missing required functionality
 3. **Clear Documentation**: Makes plugin relationships explicit and discoverable
-4. **Type Safety**: Enables TypeScript to validate extension availability at compile time (see [Type-Safe Dependencies](./type-system.md#plugin-with-dependencies))
+4. **Type Safety**: Enables TypeScript to validate extension availability at compile time (see [Type-Safe Dependencies](./type-system.md#_2-plugin-with-dependencies))
 5. **Error Prevention**: Gunshi can detect missing dependencies and provide helpful error messages
 
 ## Dependency Resolution Process
 
 Gunshi uses **topological sorting** to resolve plugin dependencies, ensuring that:
 
-1. Plugins with no dependencies load first
-2. Dependent plugins load after their dependencies
+1. Plugins load in the order they are registered
+2. The dependencies of a plugin load before it, even when they are registered later
 3. Circular dependencies are detected and prevented
 
 ### Example Dependency Graph
@@ -99,7 +99,7 @@ Required dependencies must be present for your plugin to load. If a required dep
 <!-- eslint-disable markdown/no-missing-label-refs -->
 
 > [!WARNING]
-> If you register multiple plugins with the same ID, Gunshi will emit a warning: `Duplicate plugin id detected`. While the plugins will still load, having duplicate IDs can lead to unexpected behavior when accessing extensions or resolving dependencies. Always ensure each plugin has a unique ID.
+> If you register multiple plugins with the same ID, Gunshi will emit a warning: `Duplicate plugin id detected`, and load only one of them. Always ensure each plugin has a unique ID.
 
 <!-- eslint-enable markdown/no-missing-label-refs -->
 
@@ -199,7 +199,7 @@ const pluginB = plugin({
   setup: ctx => {}
 })
 
-// Circular dependency detected: `a -> b -> a`
+// Circular dependency detected: `A -> B -> A`
 ```
 
 Circular dependencies can also occur in longer chains:
@@ -226,7 +226,7 @@ const pluginZ = plugin({
   setup: ctx => {}
 })
 
-// Circular dependency detected: `x -> y -> z -> x`
+// Circular dependency detected: `X -> Y -> Z -> X`
 ```
 
 ### Resolving Circular Dependencies
@@ -270,7 +270,8 @@ const pluginB = plugin({
 **Solution: Extract shared functionality into a common plugin**
 
 ```js
-import { plugin, cli } from 'gunshi/plugin'
+import { cli } from 'gunshi'
+import { plugin } from 'gunshi/plugin'
 
 // ✅ Create a common base plugin with shared functionality
 const shared = plugin({

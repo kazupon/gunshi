@@ -82,6 +82,8 @@ Adding remote: https://example.com
 
 # Show help for intermediate command (`npx tsx cli.ts remote` prints the same)
 $ npx tsx cli.ts remote --help
+git (git v1.0.0)
+
 Manage remotes
 
 USAGE:
@@ -94,15 +96,23 @@ COMMANDS:
 For more info, run any command with the `--help` flag:
   git remote <COMMAND> --help
 
+OPTIONS:
+  -h, --help             Display this help message
+  -v, --version          Display this version
+
 # Show help for leaf command
 $ npx tsx cli.ts remote add --help
+git (git v1.0.0)
+
 Add a remote
 
 USAGE:
   git remote add [OPTIONS] --url <url>
 
 OPTIONS:
-  --url <url>          Remote URL
+  --url <url>            Remote URL
+  -h, --help             Display this help message
+  -v, --version          Display this version
 ```
 
 ## Three or More Levels
@@ -186,8 +196,8 @@ For large CLIs, you can combine nested sub-commands with lazy loading:
 ```ts
 import { cli, define, lazy } from 'gunshi'
 
-// Lazy-load the leaf command
-const addCommand = lazy(() => import('./commands/remote-add.ts'), {
+// Lazy-load the leaf command, which the module exports by default
+const addCommand = lazy(async () => (await import('./commands/remote-add.ts')).default, {
   name: 'add',
   description: 'Add a remote',
   args: {
@@ -196,7 +206,7 @@ const addCommand = lazy(() => import('./commands/remote-add.ts'), {
 })
 
 // The parent command can also be lazy-loaded
-const remoteCommand = lazy(() => import('./commands/remote.ts'), {
+const remoteCommand = lazy(async () => (await import('./commands/remote.ts')).default, {
   name: 'remote',
   description: 'Manage remotes',
   subCommands: {
@@ -213,7 +223,7 @@ await cli(process.argv.slice(2), entry, {
 <!-- eslint-disable markdown/no-missing-label-refs -->
 
 > [!IMPORTANT]
-> When using `lazy()` with nested sub-commands, give the sub-commands in the lazy definition (the second argument). They are found before the command is loaded, so the ones that only the loaded command has are never found. If the definition has none, a group without `run` fails with a `TypeError` when it runs, and a group with `run` takes their names as arguments. Include `args` in the definition too if you want argument parsing to work before the command is loaded. The other properties of the definition are used when the loaded command does not define them.
+> When using `lazy()` with nested sub-commands, give the sub-commands in the lazy definition (the second argument). They are found before the command is loaded, so the ones that only the loaded command has are never found. If the definition has none, a group without `run` fails with a `TypeError` when it runs, and a group with `run` takes their names as arguments. Include `args` in the definition too: the usage of the parent lists the command with them, and an option written before the name of the command is read with them. The other properties of the definition are used when the loaded command does not define them.
 
 Options can be placed at the start or between path segments, for example
 `remote --config prod.json add origin`. Gunshi uses each candidate command's declared option metadata

@@ -69,7 +69,7 @@ export const serverCommand = define({
     verbose: { type: 'boolean', short: 'V' }
   },
   run: ctx => {
-    // ctx.values is automatically inferred as { port?: number; host?: string; verbose?: boolean }
+    // ctx.values is automatically inferred as { port: number; host: string; verbose?: boolean }
     const { port, host, verbose } = ctx.values
 
     console.log(`Starting server on ${host}:${port}`)
@@ -99,7 +99,7 @@ export const serverCommand = define<{ args: typeof serverArgs }>({
   name: 'server',
   args: serverArgs,
   run: ctx => {
-    // ctx.values is typed based on ServerParams
+    // ctx.values is typed based on serverArgs
     console.log(`Server: ${ctx.values.host}:${ctx.values.port}`)
   }
 })
@@ -187,14 +187,14 @@ export const buildCommand = lazy(
     name: 'build',
     description: 'Build the project',
     args: {
-      target: { type: 'string', required: true, choices: ['dev', 'prod'] },
+      target: { type: 'enum', required: true, choices: ['dev', 'prod'] },
       minify: { type: 'boolean', default: false }
     }
   }
 )
 ```
 
-This basic usage is ideal for most lazy-loaded commands where you want to defer loading dependencies until the command is actually executed.
+This basic usage is ideal for most lazy-loaded commands where you want to defer loading dependencies until the command is selected.
 
 #### Advanced Usage with Pre-defined Arguments
 
@@ -285,7 +285,7 @@ export const serverCommand = defineWithTypes<{ extensions: ServerExtensions }>()
     verbose: { type: 'boolean', short: 'V' }
   },
   run: ctx => {
-    // ctx.values is automatically inferred as { port?: number; host?: string; verbose?: boolean }
+    // ctx.values is automatically inferred as { port: number; host: string; verbose?: boolean }
     const { port, host, verbose } = ctx.values
 
     // ctx.extensions is typed as ServerExtensions
@@ -330,7 +330,7 @@ const cmd1 = defineWithTypes<{ extensions: MyExtensions }>()({
 
 // Case 2: Args only (when using pre-defined args)
 // Your args are defined in a variable, not inline in the define function.
-// Pre-defined args variables need explicit type specification for proper inference
+// An `as const` variable is inferred without the type parameter too, which states the type explicitly
 const myArgs = {
   port: { type: 'number' },
   host: { type: 'string' }
@@ -378,7 +378,7 @@ type BuildExtensions = {
   logger: LoggerExtension
 }
 
-// Use lazyWithTypes with extensions - args are automatically inferred
+// Use lazyWithTypes with the args and the extensions
 export const buildCommand = lazyWithTypes<{
   args: typeof buildArgs
   extensions: BuildExtensions
@@ -386,7 +386,7 @@ export const buildCommand = lazyWithTypes<{
   async () => {
     // Heavy dependencies can be loaded here when needed
     return async ctx => {
-      // ctx.values is automatically inferred from args definition below
+      // ctx.values is typed by the args of the type parameter
       const { target, minify } = ctx.values
 
       // Use typed extensions
@@ -414,18 +414,18 @@ export const buildCommand = lazyWithTypes<{
 
 #### Flexible Type Parameters
 
-Similar to `defineWithTypes`, `lazyWithTypes` supports flexible type parameters:
+`lazyWithTypes` takes the same type parameters as `defineWithTypes`, but does not infer the args from the definition. To type `ctx.values`, specify the args:
 
 <!-- eslint-skip -->
 
 ```ts
-// Most common: specify only extensions
+// Extensions only: ctx.extensions is typed, ctx.values is not typed by the args
 lazyWithTypes<{ extensions: BuildExtensions }>()( ... )
 
-// When using pre-defined args: specify args explicitly
+// Args only: ctx.values is typed
 lazyWithTypes<{ args: typeof buildArgs }>()( ... )
 
-// Full control: specify both (when using pre-defined args AND extensions)
+// Both: ctx.values and ctx.extensions are typed
 lazyWithTypes<{ args: typeof buildArgs; extensions: BuildExtensions }>()( ... )
 ```
 
@@ -526,7 +526,7 @@ export default defineWithTypes<{ extensions: CombinedExtensions }>()({
     }
 
     // Access renderer plugin extension
-    const message = ctx.extensions[rendererId]?.text('welcome')
+    const message = await ctx.extensions[rendererId]?.text('_:USAGE')
     if (message) {
       console.log(message)
     }
@@ -584,7 +584,7 @@ export default defineWithTypes<{ extensions: CombinedExtensions }>()({
 
 <!-- eslint-enable markdown/no-missing-label-refs -->
 
-Both approaches achieve the same goal: combining multiple plugin extensions with full type safety. Use Record types when working with official plugins that provide plugin IDs, and direct intersection types for custom plugins.
+Both approaches achieve the same goal: combining multiple plugin extensions with full type safety. Map the ID of each plugin to its extension with a Record type.
 
 ## Choosing the Right Function
 

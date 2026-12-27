@@ -85,7 +85,7 @@ Follow consistent naming for plugin packages:
 
 - Standalone packages: `gunshi-plugin-{feature}`
 - Scoped packages: `@{org}/gunshi-plugin-{feature}` or `@{org}/gunshi-plugin`
-- Example: `gunshi-plugin-logger`, `@mycompany/gunshi-plugin-auth`, `@feature/gunshi/plugin`
+- Example: `gunshi-plugin-logger`, `@mycompany/gunshi-plugin-auth`, `@feature/gunshi-plugin`
 
 <!-- eslint-disable markdown/no-missing-label-refs -->
 
@@ -149,9 +149,9 @@ async function listCommands(
     const path = parent ? `${parent} ${name}` : name
     // load a lazy command, to read what only the loaded command defines
     const resolved = await resolveLazyCommand(command, name, isLazyCommand(command))
-    const options = Object.keys(resolved.args ?? {}).map(
-      key => `--${resolved.toKebab ? kebabnize(key) : key}`
-    )
+    const options = Object.entries(resolved.args ?? {})
+      .filter(([, schema]) => schema.type !== 'positional')
+      .map(([key, schema]) => `--${resolved.toKebab || schema.toKebab ? kebabnize(key) : key}`)
     lines.push([path, ...options].join(' '))
 
     const subCommands = getCommandSubCommands(resolved)
@@ -370,7 +370,7 @@ extension: ctx => {
         logger?.info('Processing completed')
         return result
       } catch (error) {
-        logger?.error(`Failed: ${error.message}`)
+        logger?.error(`Failed: ${(error as Error).message}`)
         throw error
       }
     }
@@ -392,7 +392,7 @@ System resources have practical limits - file handles (typically 1024 per proces
 
 The following example demonstrates how to implement cleanup mechanisms for managing multiple database connections.
 
-The plugin tracks all created connections in an array and provides a cleanup method that closes them all when the process exits:
+The plugin tracks all created connections in an array and provides a cleanup method that closes them all, which a decorator calls when the command ends:
 
 <!-- eslint-skip -->
 
@@ -414,9 +414,16 @@ extension: () => {
   }
 }
 
-// Use in `onExtension` or command hooks
-onExtension: ctx => {
-  process.once('exit', () => ctx.extensions.myPlugin.cleanup())
+// Use in `setup`: the decorator closes the connections, whether the command succeeds or fails.
+// A listener of the `exit` event of the process cannot do it, because it does not wait for `close()`
+setup: ctx => {
+  ctx.decorateCommand(baseRunner => async cmdCtx => {
+    try {
+      return await baseRunner(cmdCtx)
+    } finally {
+      await cmdCtx.extensions.myPlugin.cleanup()
+    }
+  })
 }
 ```
 
@@ -625,7 +632,7 @@ export default function auth(apiKey: string) {
         } catch (error) {
           // Don't include the API key in errors, and don't pass the error as the `cause`:
           // Gunshi prints the message of every cause as it is
-          throw new CommandError(`Request failed: ${error.message}`)
+          throw new CommandError(`Request failed: ${(error as Error).message}`)
         }
       }
     })
@@ -708,6 +715,7 @@ This ensures your plugin properly integrates with Gunshi's lifecycle and handles
 The following example demonstrates how to test your plugin's extension factory and its interaction with the command context:
 
 ```ts
+import { createCommandContext } from 'gunshi/plugin'
 import { describe, test, expect, vi } from 'vitest'
 import myPlugin from './plugin.ts'
 
@@ -715,24 +723,19 @@ describe('Plugin Extension', () => {
   test('extension factory creates correct methods', async () => {
     const plugin = myPlugin({ debug: true })
 
-    // Mock a command context to simulate Gunshi's runtime environment
-    const mockContext = {
-      name: 'test-command',
-      values: { verbose: true },
-      log: vi.fn(),
-      extensions: {}
-    }
-
-    const mockCommand = { name: 'test', run: vi.fn() }
+    // Create a command context to simulate Gunshi's runtime environment
+    const command = { name: 'test', run: vi.fn() }
+    const ctx = await createCommandContext({ command, values: { verbose: true } })
 
     // Verify the extension factory returns all required plugin methods
-    const extension = await plugin.extension(mockContext, mockCommand)
+    const extension = await plugin.extension.factory(ctx, command)
     expect(extension.process).toBeDefined()
     expect(typeof extension.process).toBe('function')
 
-    // Verify the plugin correctly uses context.log when debug is enabled
+    // Verify the plugin correctly uses `ctx.log`, which prints with `console.log`, when debug is enabled
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {})
     extension.process('data')
-    expect(mockContext.log).toHaveBeenCalledWith('[DEBUG]', 'data')
+    expect(log).toHaveBeenCalledWith('[DEBUG]', 'data')
   })
 })
 ```
@@ -757,8 +760,9 @@ The following example from `@gunshi/plugin-global` demonstrates this approach:
  *
  * @example
  * ```js
+ * import { cli } from '@gunshi/bone'
  * import global from '@gunshi/plugin-global'
- * import { cli } from 'gunshi'
+ * import renderer from '@gunshi/plugin-renderer'
  *
  * const entry = (ctx) => {
  *   // ...
@@ -768,7 +772,8 @@ The following example from `@gunshi/plugin-global` demonstrates this approach:
  *   // ...
  *
  *   plugins: [
- *     global()
+ *     global(),
+ *     renderer()
  *   ],
  *
  *   // ...
@@ -860,7 +865,7 @@ export interface I18nPluginOptions {
   translationAdapterFactory?: TranslationAdapterFactory
 
   /** Built-in localizable resources */
-  builtinResources?: Record<string, Record<BuiltinResourceKeys, string>>
+  builtinResources?: Record<string, Partial<Record<BuiltinResourceKeys, string>>>
 }
 ```
 
@@ -882,8 +887,8 @@ export type CommandResource<G extends GunshiParamsConstraint = DefaultGunshiPara
 } & { [key: string]: string }
 
 /** Async function to fetch command resources */
-export type CommandResourceFetcher<G extends GunshiParamsConstraint> = (
-  ctx: Readonly<CommandContext<G>>
+export type CommandResourceFetcher<G extends GunshiParamsConstraint = DefaultGunshiParams> = (
+  locale: Intl.Locale
 ) => Awaitable<CommandResource<G>>
 ```
 

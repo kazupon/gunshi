@@ -303,7 +303,7 @@ await cli(process.argv.slice(2), command, {
   },
 
   renderValidationErrors: (ctx, error) => {
-    return `Error: ${error.message}`
+    return error.errors.map(err => `Error: ${err.message}`).join('\n')
   }
 })
 ```
@@ -373,6 +373,11 @@ $ task-manager --complete "Complete the project"`,
   }
 })
 
+// Define custom header renderer
+const customHeaderRenderer = ctx => {
+  return `✅ ${ctx.env.name} v${ctx.env.version}\n`
+}
+
 // Define custom usage renderer
 const customUsageRenderer = ctx => {
   const lines = []
@@ -432,11 +437,13 @@ The `@gunshi/plugin-renderer` package provides enhanced rendering out of the box
 
 ```js
 import { cli } from 'gunshi/bone'
+import global from '@gunshi/plugin-global'
 import renderer from '@gunshi/plugin-renderer'
 
 await cli(process.argv.slice(2), command, {
   name: 'my-cli',
   plugins: [
+    global(), // Adds --help and --version options
     renderer() // Adds enhanced rendering
   ]
 })
@@ -532,7 +539,7 @@ const oceanTheme = plugin({
       const output = await baseRenderer(ctx)
       if (!output) return ''
 
-      return output.replace(/^([A-Z][A-Z\s]+:)$/gm, `${colors.usage}$1${colors.reset}`)
+      return output.replace(/^(.*[A-Z]:)$/gm, `${colors.usage}$1${colors.reset}`)
     })
 
     // Enhance error display
@@ -555,6 +562,7 @@ Each plugin receives the output from the previous one, creating a transformation
 Let's create a simple emoji plugin to demonstrate plugin combination:
 
 ```js
+import { cli } from 'gunshi'
 import { plugin } from 'gunshi/plugin'
 
 // Define a simple emoji plugin using correct decorator API
@@ -583,9 +591,8 @@ const emoji = plugin({
 await cli(process.argv.slice(2), command, {
   name: 'my-cli',
   plugins: [
-    renderer(), // Base renderer
-    oceanTheme(), // Apply ocean theme colors
-    emoji() // Add emoji indicators
+    emoji, // Add emoji indicators
+    oceanTheme // Apply ocean theme colors
   ]
 })
 ```
@@ -596,19 +603,19 @@ Each plugin transforms the output sequentially:
 
 ```sh
 1. Base renderer output:
-   "Usage: my-cli [options]"
+   "USAGE:"
 
-2. After oceanThemePlugin:
-   "\x1b[38;5;39mUsage: my-cli [options]\x1b[0m"  (colored)
+2. After emoji:
+   "📖 USAGE:"  (emoji)
 
-3. After emojiPlugin:
-   "📖 \x1b[38;5;39mUsage: my-cli [options]\x1b[0m"  (emoji + colored)
+3. After oceanTheme:
+   "\x1b[34m📖 USAGE:\x1b[0m"  (emoji + colored)
 ```
 
 <!-- eslint-disable markdown/no-missing-label-refs -->
 
 > [!IMPORTANT]
-> Plugin order significantly affects the final output. Color plugins should typically come before text modification plugins to ensure ANSI codes don't interfere with pattern matching.
+> Plugin order significantly affects the final output. Color plugins should typically come after text modification plugins, so that their ANSI codes don't interfere with pattern matching: with `oceanTheme` first, `emoji` finds no line that starts with `USAGE:`.
 
 <!-- eslint-enable markdown/no-missing-label-refs -->
 
@@ -748,7 +755,7 @@ renderUsage: ctx => {
 
 #### Positional and Rest Arguments
 
-Handle non-flag arguments. `ctx.positionals` has the names of the command path first, so the positional arguments of the command itself are `ctx.positionals.slice(ctx.commandPath.length)`. The message of each error is in `error.errors`: `error.message` of the validation errors is empty.
+Handle non-flag arguments. `ctx.positionals` has the names of the command path first, so the positional arguments of the command itself are `ctx.positionals.slice(ctx.commandPath.length)`. The message of each error is in `error.errors`: `error.message` is empty, or has the message of only one of them.
 
 ```js
 renderValidationErrors: (ctx, error) => {

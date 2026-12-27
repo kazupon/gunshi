@@ -36,7 +36,7 @@ await cli(process.argv.slice(2), fetchCommand, {
   name: 'my-cli',
   version: '1.0.0',
   plugins: [
-    // Dependencies must be registered first
+    // In any order: Gunshi loads the dependencies first
     logger(),
     auth({ token: process.env.API_TOKEN }),
     api('https://api.example.com')

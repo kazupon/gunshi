@@ -139,6 +139,7 @@ export function myValidatingPlugin(options: { locale: string; timeout?: number }
 Test your configuration validation logic with these testing approaches:
 
 ```ts [src/plugin.test.ts]
+import { define } from 'gunshi'
 import { createCommandContext } from 'gunshi/plugin'
 import { describe, expect, test, vi } from 'vitest'
 import { myValidatingPlugin } from './plugin.ts'
@@ -209,8 +210,9 @@ Extensions are the heart of Gunshi plugins, providing the actual functionality t
 The `createCommandContext` helper provides a complete context for testing extensions:
 
 ```ts [src/plugin.test.ts]
+import { define } from 'gunshi'
 import { createCommandContext } from 'gunshi/plugin'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { myPlugin } from './plugin.ts'
 
 test('extension factory creates correct extension', async () => {
@@ -281,9 +283,10 @@ describe('extension methods', () => {
 The following examples show how to test asynchronous extension factories that load configuration and handle errors:
 
 ```ts [src/plugin.test.ts]
+import { define } from 'gunshi'
 import { createCommandContext } from 'gunshi/plugin'
 import { describe, expect, test, vi } from 'vitest'
-import myPlugin from './plugin.ts'
+import { myPlugin } from './plugin.ts'
 
 describe('async extension', () => {
   test('extension factory loads configuration', async () => {
@@ -357,9 +360,10 @@ export function debuggablePlugin({ enable = true }: DebuggablePluginOptions) {
 Test `setup` behavior:
 
 ```ts [src/plugin.test.ts]
-import { createCommandContext } from 'gunshi/plugin'
 import { describe, expect, test, vi } from 'vitest'
 import { debuggablePlugin } from './plugin.ts'
+
+import type { PluginContext } from 'gunshi/plugin'
 
 // Mockup PluginContext
 function mockPluginContext(): PluginContext {
@@ -406,7 +410,7 @@ describe('debuggable plugin', () => {
 
 ### Testing the `onExtension` Callback
 
-The `onExtension` callback runs after extensions are created:
+The `onExtension` callback runs right after the extension of its plugin is created:
 
 ```ts [src/plugin.ts]
 import { plugin } from 'gunshi/plugin'
@@ -418,10 +422,8 @@ interface TrackerState {
 }
 
 export function trackerPlugin() {
-  const sharedState = {
-    initialized: false,
-    initTime: null as number | null,
-    commandName: null as string | null
+  const sharedState: TrackerState = {
+    initialized: false
   }
 
   return plugin({
@@ -448,9 +450,10 @@ export function trackerPlugin() {
 Test `onExtension` behavior:
 
 ```ts [src/plugin.test.ts]
+import { define } from 'gunshi'
 import { createCommandContext } from 'gunshi/plugin'
 import { describe, expect, test, vi } from 'vitest'
-import { trackerPlugin } from './init-tracker.ts'
+import { trackerPlugin } from './plugin.ts'
 
 describe('onExtension callback', () => {
   test('extension not initialized before onExtension', async () => {
@@ -531,8 +534,8 @@ The following example shows how to test extensions that interact with renderer d
 
 ```ts [src/renderer.test.ts]
 import { createCommandContext } from 'gunshi/plugin'
-import { expect, test, vi } from 'vitest'
-import myPlugin from './plugin.ts'
+import { describe, expect, test, vi } from 'vitest'
+import { myPlugin } from './plugin.ts'
 import { headerRendererDecorator } from './decorators.ts'
 
 import type { PluginId } from './constants.ts'
@@ -697,7 +700,7 @@ import type { LoggingExtension, NotificationExtension } from './plugin.ts'
 
 describe('plugin interactions', () => {
   test('uses logger when available', async () => {
-    const command = define({ name: 'test', description: 'Test', run: vi.fn() })
+    const command = { name: 'test', description: 'Test', run: vi.fn() }
 
     const logging = loggingPlugin()
     const notification = notificationPlugin()
@@ -722,7 +725,7 @@ describe('plugin interactions', () => {
   })
 
   test('falls back when logger missing', async () => {
-    const command = define({ name: 'test', description: 'Test', run: vi.fn() })
+    const command = { name: 'test', description: 'Test', run: vi.fn() }
     const notification = notificationPlugin()
 
     const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {})

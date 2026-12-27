@@ -1,8 +1,8 @@
 # Type Safe
 
-In the previous chapter, we learned how to create commands using declarative configuration with plain JavaScript objects.
+In the previous chapter, we learned how to create commands using declarative configuration with Gunshi's `define` function in JavaScript.
 
-While this approach works well, TypeScript users can benefit from enhanced type safety and better development experience using Gunshi's `define` function.
+In TypeScript, the same function gives you type safety and a better development experience.
 
 The `define` function wraps your command configuration and provides automatic type inference, ensuring that your command handlers receive properly typed context objects without manual type annotations.
 
@@ -34,7 +34,7 @@ The `define` function transforms your command configuration to provide:
 - **Compile-time validation**: TypeScript catches typos and type mismatches before runtime
 - **Simplified imports**: No need to import type definitions like `Command` or `CommandContext`
 
-Let's transform the greeting command from the previous chapter to use `define` for full type safety.
+Let's write a greeting command in TypeScript, for full type safety.
 
 The `define` function is a simple wrapper that preserves your command's type information, enabling TypeScript to automatically infer types for your command options and provide IDE autocompletion:
 
@@ -104,7 +104,7 @@ With `define`:
 - You don't need to import types like `Command` or `CommandContext`.
 - The `ctx` parameter in the `run` function automatically gets the correct type, derived from the `args` definition.
 - Accessing `ctx.values.optionName` provides type safety and autocompletion based on the option's `type` and whether it has a `default`.
-  - Options without a `default` (like `name`) are typed as `T | undefined`.
+  - Options without a `default` (like `name`) are typed as `T | undefined`, unless they have `required: true`.
   - Options with a `default` (like `age`) are typed simply as `T`.
   - Boolean flags without a `default` (like `verbose`) are typed as `boolean | undefined`.
 
@@ -133,7 +133,7 @@ Use the `define` function when:
 - You need IDE autocompletion for command context
 - You want to catch type-related errors at compile time
 
-Use plain objects (as shown in the previous chapter) when:
+Use plain objects when:
 
 - You're writing plain JavaScript
 - You prefer explicit type annotations

@@ -7,7 +7,7 @@ Gunshi automatically generates comprehensive usage information for your commands
 When you define a command with Gunshi, the library automatically:
 
 - Adds `--help` and `-h` flags to every command
-- Adds `--version` and `-v` flags when you provide a version in the CLI options
+- Adds `--version` and `-v` flags to every command, which print the version that you provide in the CLI options
 - Generates formatted usage text based on your command configuration
 - Displays usage information when users request help, and reports invalid arguments as errors
 - Includes descriptions, examples, and type information you provide
@@ -32,7 +32,9 @@ USAGE:
   app [OPTIONS] --name <name>
 
 OPTIONS:
-  -n, --name <name>    Name to use (required)
+  -n, --name <name>          Name to use
+  -h, --help                 Display this help message
+  -v, --version              Display this version
 ```
 
 ### Hiding Internal Options
@@ -62,10 +64,16 @@ USAGE:
   app [COMMANDS] [OPTIONS]
 
 COMMANDS:
-  [manage]    Default command for managing resources
+  [manage] [OPTIONS]          Default command for managing resources
+  list                        List the resources
+
+For more info, run any command with the `--help` flag:
+  app <COMMAND> --help
 
 OPTIONS:
-  -t, --type <type>    Resource type (default: standard)
+  -t, --type <type>          Resource type (default: standard)
+  -h, --help                 Display this help message
+  -v, --version              Display this version
 ```
 
 This notation provides immediate visual feedback about what users must provide versus what they can omit, making your CLI more intuitive to use.
@@ -85,7 +93,7 @@ Here's what users see when they request help.
 
 ### Basic Command Help
 
-For a simple command with basic configuration (see [Getting Started](./getting-started.md) for implementation details), running with `--help` displays:
+For a simple command, such as the one of [Getting Started](./getting-started.md) with the name, the version and the description of the CLI given to `cli()`, running with `--help` displays:
 
 ```sh
 A greeting CLI (greet-cli v1.0.0)
@@ -313,8 +321,8 @@ Gunshi provides several automatic features without requiring any configuration:
 
 ### Version Flag (`--version`, `-v`)
 
-- Automatically added when you provide a `version` in CLI options
-- Displays the version and exits
+- Automatically added to all commands
+- Displays the `version` of the CLI options, or `unknown` without one, and exits
 - With `--json`, prints `{"version":"…"}`
 - Available at all command levels
 

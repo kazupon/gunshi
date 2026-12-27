@@ -10,7 +10,7 @@ export const serverCommand = define<{ args: typeof serverArgs }>({
   name: 'server',
   args: serverArgs,
   run: ctx => {
-    // ctx.values is typed based on ServerParams
+    // ctx.values is typed based on serverArgs
     console.log(`Server: ${ctx.values.host}:${ctx.values.port}`)
   }
 })

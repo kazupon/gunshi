@@ -11,8 +11,8 @@ The command execution lifecycle in Gunshi follows these stages:
 ```mermaid
 graph TD
     Start([Start]) --> A[User Input]
-    A --> B[Parse Arguments]
-    B --> C[Apply Plugins]
+    A --> B[Apply Plugins]
+    B --> C[Parse Arguments]
     C --> D[Resolve Command]
     D --> E[Resolve Arguments]
     E --> F[Create Command Context]
@@ -26,8 +26,8 @@ graph TD
     L --> M{Success?}
     M -->|Yes| N[Return Result]
     M -->|Error| K
-    K --> Q{Validation error reported to stderr?}
-    Q -->|Yes| R[Resolve with validationErrorExitCode, 1 by default]
+    K --> Q{Has Gunshi reported the error?}
+    Q -->|Yes| R[Resolve with the exit code set]
     Q -->|No| O[Throw Error]
     N --> P([End])
     O --> P
@@ -234,8 +234,8 @@ It does not print one thrown from a hook: the hooks run outside the command, and
 promise rejects with the error. To stop a command from running, such as when the user has not
 logged in, check it in a command decorator (see [Validation and Guards](#validation-and-guards)).
 
-With `usageSilent: true`, Gunshi prints nothing, leaves the exit code alone, and the `cli()`
-promise rejects with the `CommandError`. For more, see [Errors and Exit Codes](../essentials/errors.md).
+With `usageSilent: true`, and without `--json`, Gunshi prints nothing, leaves the exit code alone, and
+the `cli()` promise rejects with the `CommandError`. For more, see [Errors and Exit Codes](../essentials/errors.md).
 
 ## Hooks vs Decorators
 
@@ -353,7 +353,7 @@ Implement comprehensive logging across all commands:
 import { cli } from 'gunshi'
 import logger, { pluginId as loggerId } from '@my/plugin-logger'
 
-await cli(process.argv.slice(2), commands, {
+await cli(process.argv.slice(2), command, {
   name: 'my-app',
 
   // Install logger plugin
@@ -400,7 +400,7 @@ Track command execution times and performance metrics:
 import { cli } from 'gunshi'
 import metrics, { pluginId as metricsId } from '@my/plugin-metrics'
 
-await cli(process.argv.slice(2), commands, {
+await cli(process.argv.slice(2), command, {
   name: 'my-app',
 
   // Install metrics plugin
@@ -499,7 +499,7 @@ import { cli, isCommandError } from 'gunshi'
 import audit, { pluginId as auditId } from '@my/plugin-audit'
 import auth from './auth.ts'
 
-await cli(process.argv.slice(2), commands, {
+await cli(process.argv.slice(2), command, {
   name: 'my-app',
 
   // Install the auth plugin, and a plugin to record the security events
@@ -528,7 +528,7 @@ Implement database transactions or rollback mechanisms:
 import { cli } from 'gunshi'
 import database, { pluginId as dbId } from '@my/plugin-database'
 
-await cli(process.argv.slice(2), commands, {
+await cli(process.argv.slice(2), command, {
   name: 'my-app',
 
   // Install database plugin with transaction support

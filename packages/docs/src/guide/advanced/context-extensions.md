@@ -27,9 +27,9 @@ const command = define({
   run: ctx => {
     // Default context properties
     ctx.name // Command name
-    ctx.version // CLI version
+    ctx.env.version // CLI version
     ctx.values // Parsed argument values
-    ctx.args // Raw arguments
+    ctx.args // Argument schemas
 
     // Plugin extensions
     ctx.extensions // Object containing all plugin extensions
@@ -57,13 +57,13 @@ import { define } from 'gunshi'
 import { pluginId as globalId } from '@gunshi/plugin-global'
 
 const command = define({
-  run: ctx => {
+  run: async ctx => {
     // Access global plugin extension
     const globalExtension = ctx.extensions[globalId]
 
     // Use extension methods
     globalExtension.showVersion()
-    globalExtension.showHeader()
+    await globalExtension.showHeader()
   }
 })
 ```
@@ -83,15 +83,15 @@ import { define } from 'gunshi'
 import { pluginId as globalId } from '@gunshi/plugin-global'
 
 const command = define({
-  run: ctx => {
+  run: async ctx => {
     const global = ctx.extensions[globalId]
 
     // Show version information
     global.showVersion()
 
     // Show usage information, with the header as its title.
-    // To show the header alone, such as before the output of a command, call `global.showHeader()`
-    global.showUsage()
+    // To show the header alone, such as before the output of a command, call `await global.showHeader()`
+    await global.showUsage()
   }
 })
 ```
@@ -121,8 +121,8 @@ const command = define({
     const renderer = ctx.extensions[rendererId]
 
     if (renderer) {
-      // Get translated text
-      const helpText = await renderer.text('HELP')
+      // Get a built-in text, translated with the i18n plugin
+      const usageText = await renderer.text('_:USAGE')
 
       // Load subcommands for display
       const commands = await renderer.loadCommands()
@@ -134,7 +134,7 @@ const command = define({
 <!-- eslint-disable markdown/no-missing-label-refs -->
 
 > [!NOTE]
-> The renderer plugin is typically added by the global plugin when used together. For detailed information about the renderer plugin API, see the [Renderer Plugin documentation](https://github.com/kazupon/gunshi/tree/main/packages/plugin-renderer)
+> The `cli()` of `gunshi` includes both the renderer plugin and the global plugin. For detailed information about the renderer plugin API, see the [Renderer Plugin documentation](https://github.com/kazupon/gunshi/tree/main/packages/plugin-renderer)
 
 <!-- eslint-enable markdown/no-missing-label-refs -->
 
@@ -230,7 +230,7 @@ const command = define({
     // Combine extensions for rich functionality
     if (global && renderer) {
       // Show header using global extension
-      global.showHeader()
+      await global.showHeader()
 
       // Load and display commands if renderer is available
       const commands = await renderer.loadCommands()
@@ -272,7 +272,7 @@ const command = define({
     // Conditional extension usage for verbose mode
     if (ctx.values.verbose) {
       const global = ctx.extensions[globalId]
-      global?.showHeader()
+      await global?.showHeader()
       console.log('Running in verbose mode...')
     }
 
@@ -293,17 +293,17 @@ const command = define({
 Use TypeScript for compile-time safety with extensions:
 
 ```ts
-import { define } from 'gunshi'
+import { defineWithTypes } from 'gunshi'
 import { pluginId as globalId } from '@gunshi/plugin-global'
 import type { GlobalExtension, PluginId as GlobalId } from '@gunshi/plugin-global'
 
 // Define command with typed extensions
-const command = define<Record<GlobalId, GlobalExtension>>({
+const command = defineWithTypes<{ extensions: Record<GlobalId, GlobalExtension> }>()({
   name: 'app',
-  run: ctx => {
+  run: async ctx => {
     // TypeScript knows about the global extension
     ctx.extensions[globalId].showVersion()
-    ctx.extensions[globalId].showUsage()
+    await ctx.extensions[globalId].showUsage()
 
     // Type errors for unknown extensions
     // ctx.extensions['unknown'].method() // Compile-time error!
@@ -344,18 +344,17 @@ const command = define({
     const cache = ctx.extensions[cacheId]
 
     // Check cache first
-    const cached = await cache?.get('users')
-    if (cached) {
-      return cached
+    let users = await cache?.get('users')
+
+    if (!users) {
+      // Fetch from database
+      users = await db?.query('SELECT * FROM users')
+
+      // Cache the result
+      await cache?.set('users', users, { ttl: 3600 })
     }
 
-    // Fetch from database
-    const users = await db?.query('SELECT * FROM users')
-
-    // Cache the result
-    await cache?.set('users', users, { ttl: 3600 })
-
-    return users
+    console.log(users)
   }
 })
 ```
@@ -406,10 +405,11 @@ const command = define({
       logger?.info('Command completed successfully')
       return result
     } catch (error) {
-      logger?.error('Command failed', { error: error.message })
+      const { message } = error as Error
+      logger?.error('Command failed', { error: message })
       metrics?.track('command.failure', {
         command: ctx.name,
-        error: error.message
+        error: message
       })
       throw error
     }
@@ -452,7 +452,7 @@ When plugins might not be available, always check for extension existence to avo
 ```js
 import { pluginId as globalId } from '@gunshi/plugin-global'
 
-run: ctx => {
+run: async ctx => {
   // Safe access with optional chaining
   const version = ctx.extensions[globalId]?.showVersion() || 'Version unknown'
 
@@ -460,7 +460,7 @@ run: ctx => {
   const globalExt = ctx.extensions[globalId]
   if (globalExt) {
     // Plugin is available - show the usage, with the header as its title
-    globalExt.showUsage()
+    await globalExt.showUsage()
   } else {
     // Graceful fallback
     console.log('Help not available')
@@ -473,12 +473,12 @@ run: ctx => {
 When using TypeScript, leverage type definitions for compile-time safety:
 
 ```ts
-import { define } from 'gunshi'
+import { defineWithTypes } from 'gunshi'
 import { pluginId as globalId } from '@gunshi/plugin-global'
 import type { GlobalExtension, PluginId as GlobalId } from '@gunshi/plugin-global'
 
 // Type-safe command with extension
-const command = define<Record<GlobalId, GlobalExtension>>({
+const command = defineWithTypes<{ extensions: Record<GlobalId, GlobalExtension> }>()({
   name: 'deploy',
   run: ctx => {
     // TypeScript ensures type safety
@@ -517,11 +517,12 @@ if (!ctx.extensions[pluginId]) {
 For TypeScript users, ensure proper type definitions:
 
 ```ts
+import { defineWithTypes } from 'gunshi'
 // Import types
 import type { YourExtension, PluginId } from 'your-plugin'
 
 // Define with proper types
-const command = define<Record<PluginId, YourExtension>>({
+const command = defineWithTypes<{ extensions: Record<PluginId, YourExtension> }>()({
   // Command definition
 })
 ```

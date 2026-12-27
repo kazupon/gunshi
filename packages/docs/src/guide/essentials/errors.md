@@ -153,11 +153,13 @@ Gunshi loads a lazy command before it parses the arguments, and reports an error
 
 ## With `--json`
 
-A command that spreads `jsonArgs` prints its errors as one line of JSON to stderr with `--json`, and stdout is empty. The `code` of a `CommandError` is the `reason` of the JSON error, and its exit code is kept:
+A command that spreads `jsonArgs` prints its errors as one line of JSON to stderr with `--json`, and stdout is empty. The `code` of a `CommandError` is the `reason` of the JSON error, and its exit code is kept. With `...jsonArgs` in the `args` of the command of [Expected Failures](#expected-failures):
 
 ```sh
-$ node cli.js show nope --json
+$ node cli.js nope --json
 {"status":"error","reason":"not_found","message":"Project nope not found"}
+$ echo $?
+2
 ```
 
 Any other error that the command throws is printed as JSON too, as `command_failed` with exit code `1`, and the `cli()` promise resolves. For the shape of the JSON errors, see [JSON Output](./json-output.md).
@@ -211,7 +213,7 @@ For more about the hook, see [Command Hooks](../advanced/command-hooks.md).
 
 With `usageSilent: true`, Gunshi prints nothing and leaves the exit code alone.
 
-The `cli()` promise rejects with the `CommandError`, or with the `AggregateError` that holds the argument errors, for you to report them. This suits tests, and programs that call `cli()`.
+The `cli()` promise rejects with the `CommandError`, or with the `AggregateError` that holds the argument errors, for you to report them. This suits tests, and programs that call `cli()`. With `--json`, the errors that a command that spreads `jsonArgs` throws are still printed as JSON, and the promise resolves (see [JSON Output](./json-output.md#reporting-errors-yourself)).
 
 To report only the argument errors yourself, set `renderValidationErrors` to `null` (see [Handling Argument Validation Errors](../advanced/command-hooks.md#handling-argument-validation-errors)). It does not change how Gunshi reports a `CommandError`.
 

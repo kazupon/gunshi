@@ -59,7 +59,7 @@ graph TD
     I[Plugin 2] --> C
     J[Plugin 3] --> C
 
-    H -.->|depends on| I
+    H -->|depends on| I
     I -.->|optional| J
 ```
 
@@ -104,7 +104,6 @@ Use this package when:
 - Building standalone plugin packages
 - Creating plugins with complex type definitions
 - Developing plugins for distribution
-- Need access to all plugin utilities and types
 
 ```ts
 // Using the package for plugin development
@@ -123,7 +122,7 @@ export default function myPlugin() {
 
 ### Entry Point: `gunshi/plugin`
 
-The `gunshi/plugin` entry point provides essential plugin functionality:
+The `gunshi/plugin` entry point provides the same APIs and types as `@gunshi/plugin`:
 
 ```js
 // Using the entry point for simple plugins

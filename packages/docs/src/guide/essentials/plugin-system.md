@@ -182,7 +182,7 @@ Key benefits:
 - The `defineI18n` helper simplifies i18n setup for commands
 - The locale can be a language tag, such as `ja-JP`, or the POSIX locale of `LANG`, such as `ja_JP.UTF-8`
 - Simple interpolation syntax for dynamic values
-- Fallback to default locale when translation is missing
+- The `resource` function decides what to return for a locale without translations, such as the `en-US` ones here
 - Plugin functionality is accessible via `ctx.extensions` in your command runners
 
 <!-- eslint-disable markdown/no-missing-label-refs -->
@@ -267,14 +267,15 @@ See the arguments of the command:
 
 The plugin decorates validation error rendering. It does not detect unknown options or commands itself; Gunshi core provides structured validation errors and candidate metadata.
 
-You can combine it with the i18n plugin so the base validation message and suggestion hint use locale resources:
+You can combine it with the i18n plugin, and with `@gunshi/resources` (`npm install --save @gunshi/resources`) for the built-in messages, so the base validation message and suggestion hint use locale resources:
 
 ```js
 import i18n from '@gunshi/plugin-i18n'
 import { suggestion } from '@gunshi/plugin-suggestion'
+import resources from '@gunshi/resources'
 
 await cli(process.argv.slice(2), command, {
-  plugins: [i18n({ locale: 'ja-JP' }), suggestion()]
+  plugins: [i18n({ locale: 'ja-JP', builtinResources: resources }), suggestion()]
 })
 ```
 
@@ -366,7 +367,7 @@ deploy-cli complete bash > ~/.local/share/bash-completion/completions/deploy-cli
 source ~/.bashrc
 
 # Now tab completion works!
-deploy-cli dep<TAB>  # Completes to: deploy-cli deploy
+deploy-cli --env<TAB>  # Completes to: deploy-cli --environment
 ```
 
 <!-- eslint-disable markdown/no-missing-label-refs -->

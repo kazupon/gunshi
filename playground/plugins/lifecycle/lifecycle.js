@@ -11,7 +11,7 @@ export default plugin({
     // Register global option
     ctx.addGlobalOption('verbose', {
       type: 'boolean',
-      alias: 'v',
+      short: 'V',
       description: 'Verbose output'
     })
 
@@ -21,7 +21,7 @@ export default plugin({
       run: ctx => console.log('Status: OK')
     })
 
-    // Register decorators (LIFO order)
+    // Register decorators (the first registered runs first)
     ctx.decorateCommand(runner => async ctx => {
       console.log('5. Command decorator (before)')
       const result = await runner(ctx)
@@ -32,7 +32,7 @@ export default plugin({
     console.log('2. Setup phase completed')
   },
 
-  // Step I: Extension creation
+  // Step H: Extension creation (during CommandContext creation)
   extension: (ctx, cmd) => {
     console.log('3. Extension created for:', cmd.name)
 
@@ -42,7 +42,7 @@ export default plugin({
     }
   },
 
-  // Step J: Post-extension callback
+  // Step H: Post-extension callback (immediately after extension creation)
   onExtension: (ctx, cmd) => {
     console.log('4. All extensions ready')
   }
