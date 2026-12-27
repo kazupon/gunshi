@@ -6560,6 +6560,24 @@ describe('the errors of loading a lazy command (#885)', () => {
     expect(process.exitCode).toBe(1)
   })
 
+  test('with --json, a loader that throws undefined is a failure too', async () => {
+    const stderr = defineMockErrorLog()
+
+    await expect(
+      cli(['deploy', '--json'], entry, {
+        name: 'demo',
+        subCommands: { deploy: failing(undefined) }
+      })
+    ).resolves.toBeUndefined()
+
+    expect(JSON.parse(stderr())).toEqual({
+      status: 'error',
+      reason: 'command_failed',
+      message: 'undefined'
+    })
+    expect(process.exitCode).toBe(1)
+  })
+
   test('any other error of the loader rejects, after onErrorCommand sees it', async () => {
     const error = new Error('boom')
     const onErrorCommand = vi.fn<NonNullable<CliOptions['onErrorCommand']>>()

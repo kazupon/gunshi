@@ -532,7 +532,8 @@ export interface CliOptions<G extends GunshiParamsConstraint = DefaultGunshiPara
    * For the validation errors and a `CommandError` that the global options plugin has printed, the
    * exit code is already set when the hook runs ({@linkcode CliOptions.validationErrorExitCode} for the
    * validation errors, and the `exitCode` of a `CommandError`), so the hook can set another one, and
-   * `cli()` resolves after it. Any other error rejects `cli()` after the hook.
+   * `cli()` resolves after it. The same goes for any other error that the plugin has printed as JSON
+   * with `--json`, with exit code `1`. An error that is not printed rejects `cli()` after the hook.
    *
    * @param ctx - The command context
    * @param error - The error thrown during execution, or the `AggregateError` of the validation errors

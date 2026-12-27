@@ -277,7 +277,7 @@ graph TD
     H -->|Yes| I[Return Result]
     H -->|Error| G
 
-    G --> K{Validation error or CommandError reported to stderr?}
+    G --> K{Error reported to stderr?}
     K -->|Yes| L[Resolve with the exit code set]
     K -->|No| J[Throw Error]
 
