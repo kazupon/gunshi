@@ -20,7 +20,7 @@ import type {
   GunshiParamsConstraint,
   LazyCommand
 } from '../types.ts'
-import type { EntryCommandable, NoInferParams } from './entry-types.ts'
+import type { CliEntry, EntryCommandable, EntryParams, NoInferParams } from './entry-types.ts'
 
 /**
  * Run the command.
@@ -29,7 +29,6 @@ import type { EntryCommandable, NoInferParams } from './entry-types.ts'
  * inferred from them, and a key that an argument does not have is an error.
  *
  * @typeParam A - The type of {@linkcode Args | arguments} of the entry command, inferred from its `args`.
- * @typeParam G - A type extending {@linkcode GunshiParams}, which is not inferred: `{ args: A; extensions: {} }`.
  *
  * @param args - Command line arguments
  * @param entry - A {@link Command | entry command}, an {@link CommandRunner | inline command runner}, or a {@link LazyCommand | lazily-loaded command}
@@ -37,16 +36,19 @@ import type { EntryCommandable, NoInferParams } from './entry-types.ts'
  * @returns A rendered usage or undefined. if you will use {@linkcode CliOptions.usageSilent} option, it will return rendered usage string.
  * It is also `undefined` when the arguments fail validation and the errors are reported to stderr (see {@linkcode CliOptions.renderValidationErrors}).
  */
-export async function cli<
-  A extends Args = Args,
-  G extends GunshiParams = { args: A; extensions: {} }
->(
+export async function cli<A extends Args = Args>(
   args: string[],
   entry:
-    | (Command<NoInferParams<G>> & { args?: A & UnknownArgKeys<A> })
-    | CommandRunner<NoInferParams<G>>
-    | LazyCommand<NoInferParams<G>>,
-  options?: CliOptions<NoInferParams<G>>
+    | (Omit<Command<EntryParams<NoInferParams<A>>>, 'args'> & {
+        /**
+         * Command arguments.
+         * Each argument can include a description property to describe the argument in usage.
+         */
+        args?: A & UnknownArgKeys<NoInferParams<A>>
+      })
+    | CommandRunner<EntryParams<NoInferParams<A>>>
+    | LazyCommand<EntryParams<NoInferParams<A>>>,
+  options?: CliOptions<EntryParams<NoInferParams<A>>>
 ): Promise<string | undefined>
 
 /**
@@ -108,7 +110,8 @@ export async function cli<G extends GunshiParams = DefaultGunshiParams>(
  *
  * This overload takes a command of another copy of the types of gunshi, such as a command of `@gunshi/definition`,
  * whose types the overloads above cannot compare. Its arguments are checked as `Args`, and its runner returns what a
- * runner returns.
+ * runner returns. It also takes a runner, for a choice between such a command and a runner, and so that the error of an
+ * option that is not valid is at the option.
  *
  * Note: This overload MUST be last in the overload list. TypeScript checks overloads
  * in declaration order and selects the first matching one.
@@ -121,7 +124,7 @@ export async function cli<G extends GunshiParams = DefaultGunshiParams>(
  */
 export async function cli(
   args: string[],
-  entry: EntryCommandable,
+  entry: CliEntry,
   options?: CliOptions
 ): Promise<string | undefined>
 

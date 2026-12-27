@@ -345,12 +345,14 @@ export const short = defineFromDefinition({ name: 'short', args: { json: { ...js
 export const translated = defineI18n({ name: 'translated', args: { s: { type: 'string', description: 'S' } }, resource, run })
 `,
 
-  // an object given to cli() or generate() as the command is typed by its arguments (#931)
-  'cli-entry.ts': `import { cli } from 'gunshi'
+  // an object given to cli() or generate() as the command is typed by its arguments (#931), also in a function that
+  // wraps its run or a hook, and define() keeps its own inference in the call (#452)
+  'cli-entry.ts': `import { cli, define } from 'gunshi'
 import { cli as cliOfBone } from 'gunshi/bone'
 import { generate } from 'gunshi/generator'
 
 const run = () => {}
+const wrap = <T extends unknown[], R>(fn: (...args: T) => R) => (...args: T): R => fn(...args)
 
 await cli([], {
   name: 'deploy',
@@ -369,6 +371,35 @@ await cliOfBone([], {
     return String(replicas)
   }
 })
+await cli([], {
+  name: 'deploy',
+  args: { replicas: { type: 'number', default: 1 } },
+  run: wrap(ctx => {
+    const replicas: number = ctx.values.replicas
+    return String(replicas)
+  })
+}, {
+  onBeforeCommand: wrap(ctx => {
+    const replicas: number = ctx.values.replicas
+    ctx.log(replicas)
+  })
+})
+await cliOfBone([], {
+  name: 'deploy',
+  args: { replicas: { type: 'number', default: 1 } },
+  run: wrap(ctx => {
+    const replicas: number = ctx.values.replicas
+    return String(replicas)
+  })
+})
+await cli([], define({
+  name: 'deploy',
+  args: { replicas: { type: 'number', default: 1 } },
+  run: ctx => {
+    const replicas: number = ctx.values.replicas
+    return String(replicas)
+  }
+}))
 // @ts-expect-error 'numbr' is not a type of an argument
 await cli([], { name: 'a', args: { n: { type: 'numbr' } }, run })
 // @ts-expect-error \`desc\` is not a key of an argument
@@ -392,6 +423,7 @@ const list = define({ name: 'list', args: { ...jsonArgs }, run: async () => ({ i
 
 await cli([], show)
 await cli([], list)
+await cli([], Date.now() > 0 ? show : run)
 export const usages = [
   await generate(null, show),
   await generate(null, list),
@@ -411,6 +443,7 @@ const add = defineFromGunshi({ name: 'add', args: { file: { type: 'positional' }
 
 await cliOfBone([], show)
 await cliOfBone([], list)
+await cliOfBone([], Date.now() > 0 ? show : () => {})
 await cliOfBone([], add)
 await cliOfGunshiBone([], show)
 // @ts-expect-error 'numbr' is not a type of an argument
