@@ -5,7 +5,7 @@
 
 > dry-run option plugin for gunshi.
 
-This plugin provides dry-run support for CLI applications, allowing command authors to mark side-effect operations that should be skipped when users pass `--dry-run`.
+This plugin provides dry-run support for CLI applications, allowing command authors to mark side-effect operations that should be skipped when users pass `--dryRun`.
 
 ## 💿 Installation
 
@@ -54,12 +54,12 @@ const command = defineWithTypes<{
 await cli(process.argv.slice(2), command, {
   name: 'deploy-cli',
   plugins: [
-    dryrun() // Adds the --dry-run option
+    dryrun() // Adds the --dryRun option
   ]
 })
 ```
 
-When `--dry-run` is passed, the wrapped operation is skipped and the message is printed through `ctx.log()`:
+When `--dryRun` is passed, the wrapped operation is skipped and the message is printed through `ctx.log()`:
 
 ```txt
 [dryrun] build artifacts
@@ -76,9 +76,9 @@ When `--dry-run` is passed, the wrapped operation is skipped and the message is 
 
 ### Global Dry-run Option
 
-This plugin adds a global `--dry-run` option to all commands.
+This plugin adds a global `--dryRun` option to all commands.
 
-You can customize the option key with the `name` option. For example, `name: 'pretend'` maps to `--pretend`.
+You can customize the option key with the `name` option. For example, `name: 'dry-run'` maps to `--dry-run`, and `name: 'pretend'` to `--pretend`.
 
 ### Explicit Side-effect Control
 
@@ -132,7 +132,7 @@ await writeOutputFile('dist/result.json', JSON.stringify({ ok: true }, null, 2))
 
 - Type: `string`
 - Default: `'dryRun'`
-- Description: The command value key for the dry-run option. With Gunshi's default kebab-case option handling, `dryRun` maps to `--dry-run`.
+- Description: The command value key for the dry-run option. The option is named after it: `dryRun` maps to `--dryRun`, or to `--dry-run` in a command with `toKebab: true`. For `--dry-run` in every command, use `name: 'dry-run'`.
 
   The name belongs to this plugin. A command that declares an argument of its own under the same name takes the option away for that command: dry-run mode stays off there, whatever value the argument carries, and the plugin reports the collision on stderr. Give the option another name to avoid it:
 

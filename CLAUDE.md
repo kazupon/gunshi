@@ -114,7 +114,7 @@ The repository contains the following packages:
   - Supports bash, zsh, fish, powershell
 
 - **`packages/plugin-dryrun/`** - Dry-run mode plugin (`@gunshi/plugin-dryrun`)
-  - Adds `--dry-run` option to commands
+  - Adds `--dryRun` option to commands
 
 - **`packages/plugin-suggestion/`** - Suggestion plugin (`@gunshi/plugin-suggestion`)
   - Adds "Did you mean" hints for unknown long options and unknown commands

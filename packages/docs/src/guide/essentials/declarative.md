@@ -803,13 +803,13 @@ const command = define({
 deploy --environment production --tag v1.2.3
 
 # Deploy to staging with dry run
-deploy -e staging --dry-run
+deploy -e staging --dryRun
 
 # Deploy to development (using short option)
 deploy -e development
 
 # Deploy with multiple options
-deploy --environment production --tag latest --dry-run
+deploy --environment production --tag latest --dryRun
   `.trim(),
   run: ctx => {
     // Implementation
