@@ -178,6 +178,7 @@ A bug stays visible, with the stack trace to find it.
 | The arguments are wrong             | `1`, or the `validationErrorExitCode` of `cli()` | Resolves            |
 | The command throws a `CommandError` | The `exitCode` of the error, `1` by default      | Resolves            |
 | The command throws any other error  | `1`, when the app does not catch the error       | Rejects             |
+| The same, with `--json`             | `1`                                              | Resolves            |
 
 Gunshi sets the exit code with `process.exitCode`, and does not call `process.exit()`.
 

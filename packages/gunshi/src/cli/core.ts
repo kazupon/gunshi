@@ -344,7 +344,7 @@ export async function cliCore<G extends GunshiParamsConstraint = DefaultGunshiPa
      * rejecting. Errors that nobody reported, such as when the app renders the validation errors itself
      * or an error thrown by a command, reject as before.
      */
-    if (error != null && typeof error === 'object' && reported.has(error)) {
+    if (reported.has(error)) {
       return
     }
     throw error
@@ -366,12 +366,13 @@ const REPORTED = Symbol.for('gunshi.reported')
  * @param ctx - The command context of the run
  * @returns The set of the errors that have been reported during the run
  */
-function trackReported(ctx: object): WeakSet<object> {
+function trackReported(ctx: object): Set<unknown> {
   const registry = globalThis as unknown as Record<
     symbol,
-    WeakMap<object, WeakSet<object>> | undefined
+    WeakMap<object, Set<unknown>> | undefined
   >
-  const reported = new WeakSet<object>()
+  // not a `WeakSet`, as a command can throw a value that is not an object
+  const reported = new Set<unknown>()
   ;(registry[REPORTED] ??= new WeakMap()).set(ctx, reported)
   return reported
 }

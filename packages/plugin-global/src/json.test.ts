@@ -34,12 +34,12 @@ const SEE_THE_ARGUMENTS = 'See the arguments of the command'
  * @param ctx - The command context of the run
  * @returns The set of the errors that the plugin reports during the run
  */
-function trackReported(ctx: object): WeakSet<object> {
+function trackReported(ctx: object): Set<unknown> {
   const registry = globalThis as unknown as Record<
     symbol,
-    WeakMap<object, WeakSet<object>> | undefined
+    WeakMap<object, Set<unknown>> | undefined
   >
-  const reported = new WeakSet<object>()
+  const reported = new Set<unknown>()
   ;(registry[Symbol.for('gunshi.reported')] ??= new WeakMap()).set(ctx, reported)
   return reported
 }
@@ -493,9 +493,9 @@ describe('an error of the command', () => {
     expect(reported.has(error)).toBe(true)
   })
 
-  test('a thrown value that is not an error is printed with its string', async () => {
+  test('a thrown value that is not an error is printed with its string, with exit code 1', async () => {
     const output = captureOutput()
-    const { ctx } = await createRun()
+    const { ctx, reported } = await createRun()
 
     await catchError(() =>
       decorator(() => {
@@ -505,6 +505,8 @@ describe('an error of the command', () => {
     )
 
     expect(output.json()).toEqual([{ status: 'error', reason: 'command_failed', message: 'boom' }])
+    expect(process.exitCode).toBe(1)
+    expect(reported.has('boom')).toBe(true)
   })
 })
 

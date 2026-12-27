@@ -123,12 +123,12 @@ test('does not show the header before running a command', async () => {
  * @param ctx - The command context of the run
  * @returns The set of the errors that the plugin reports during the run
  */
-function trackReported(ctx: object): WeakSet<object> {
+function trackReported(ctx: object): Set<unknown> {
   const registry = globalThis as unknown as Record<
     symbol,
-    WeakMap<object, WeakSet<object>> | undefined
+    WeakMap<object, Set<unknown>> | undefined
   >
-  const reported = new WeakSet<object>()
+  const reported = new Set<unknown>()
   ;(registry[Symbol.for('gunshi.reported')] ??= new WeakMap()).set(ctx, reported)
   return reported
 }

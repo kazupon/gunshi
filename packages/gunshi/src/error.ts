@@ -215,20 +215,23 @@ export class CommandResolutionError extends Error {
 /**
  * Error for a failure that a command expects, such as a project that does not exist.
  *
- * When a command throws it from `run`, or a plugin throws it from a command decorator, the global
- * options plugin prints its message to stderr, followed by a `Caused by:` line for each cause,
- * without a stack trace. It sets the exit code of the process to {@link CommandError.exitCode},
- * and `cli()` resolves with `undefined`. `onErrorCommand` is still called with the error, after the
- * exit code is set, so the hook can change it.
+ * When a command throws it from `run`, the loader of a lazy command throws it, or a plugin throws it
+ * from a command decorator, the global options plugin prints its message to stderr, followed by a
+ * `Caused by:` line for each cause, without a stack trace. It sets the exit code of the process to
+ * {@link CommandError.exitCode}, and `cli()` resolves with `undefined`. `onErrorCommand` is still
+ * called with the error, after the exit code is set, so the hook can change it.
  *
  * It is not printed, and `cli()` rejects with it, in these cases:
  *
  * - `usageSilent` is set, for the caller to report it
- * - it is thrown from a hook, while a plugin extends the command context, or while a lazy command
- *   loads, outside the command decorators
+ * - it is thrown from a hook, or while a plugin extends the command context, outside the command
+ *   decorators
  * - the CLI runs without the global options plugin, as `gunshi/bone` does
  *
  * Any other error thrown from a command is not printed either, and `cli()` rejects with it.
+ *
+ * When a command that spreads `jsonArgs` is asked for JSON with `--json`, the plugin prints any error
+ * thrown from it as JSON, with `usageSilent` too, and `cli()` resolves.
  *
  * Each package of gunshi (`gunshi`, `@gunshi/plugin`, `@gunshi/definition`) bundles its own copy of
  * this class, so `instanceof` does not match an error from another copy. Use
