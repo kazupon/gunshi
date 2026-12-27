@@ -321,6 +321,8 @@ const release = define({
 
 Taking the name means taking it whole. `my-cli release --version` no longer prints the version of the CLI, and `-v` is no longer defined either, because the global schema is replaced rather than extended. Declare a `short` of your own if you want one. Other commands of the same CLI keep the global option.
 
+The name is the one written on the command line, not the key: with `toKebab`, an argument `configFile` is `--config-file`, and takes the name of a global option `config-file` as well.
+
 A short name is taken the same way, and on its own. When an argument of the command declares a `short` that a global option also uses, the letter belongs to the command, and the global option keeps its long name:
 
 ```js

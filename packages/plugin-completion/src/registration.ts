@@ -318,7 +318,7 @@ export async function registerCompletion({
     }
   }
   // the arguments as gunshi resolves them to run the command, with the global options merged in
-  const args: Args = resolveCommandArgs(globalOptions, resolvedCmd.args)
+  const args: Args = resolveCommandArgs(globalOptions, resolvedCmd.args, resolvedCmd.toKebab)
   const ctx = await createCommandContext({
     args,
     command: resolvedCmd,

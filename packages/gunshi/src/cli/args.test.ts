@@ -18,6 +18,48 @@ describe('resolveCommandArgs', () => {
     expect(args.version).toEqual({ type: 'string', description: 'Version to release' })
   })
 
+  test.each<[string, string, ArgSchema, Args, boolean?]>([
+    [
+      'the global option has toKebab',
+      'configFile',
+      { type: 'string', short: 'c', toKebab: true },
+      { 'config-file': { type: 'boolean' } }
+    ],
+    [
+      'the argument has toKebab',
+      'config-file',
+      { type: 'string', short: 'c' },
+      { configFile: { type: 'boolean', toKebab: true } }
+    ],
+    [
+      'the command has toKebab',
+      'config-file',
+      { type: 'string', short: 'c' },
+      { configFile: { type: 'boolean' } },
+      true
+    ]
+  ])(
+    'the command shadows a global option that is written the same: %s',
+    (_, name, schema, own, toKebab) => {
+      const args: Args = resolveCommandArgs(
+        new Map([...globalOptions, [name, schema]]),
+        own,
+        toKebab
+      )
+
+      expect(Object.keys(args)).toEqual(['help', 'version', ...Object.keys(own)])
+    }
+  )
+
+  test('a positional argument is not written as an option, so it shadows none', () => {
+    const args: Args = resolveCommandArgs(
+      new Map<string, ArgSchema>([['config-file', { type: 'string' }]]),
+      { configFile: { type: 'positional', toKebab: true } } satisfies Args
+    )
+
+    expect(Object.keys(args)).toEqual(['config-file', 'configFile'])
+  })
+
   test('a global option gives up a short name that the command claims', () => {
     // the return type is the one of the command, as the core resolves it: the global options are
     // there at run time, so the result is read through `Args` to reach them

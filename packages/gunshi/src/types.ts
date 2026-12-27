@@ -271,9 +271,9 @@ export interface CommandEnvironment<G extends GunshiParamsConstraint = DefaultGu
    * The global options that are in effect for the command being executed.
    *
    * A plugin registers a global option with `addGlobalOption`, and gunshi merges it into the arguments
-   * of the command that runs. An argument that the command declares under the same name replaces it,
-   * and the option is then not in effect: the value under that name is the command's, and the plugin
-   * that registered it must not read it as its own.
+   * of the command that runs. An argument that the command declares under the same name, as it is
+   * written on the command line, replaces it, and the option is then not in effect: the value under
+   * that name is the command's, and the plugin that registered it must not read it as its own.
    *
    * The schema is the one in effect, which may have given up its short name to an argument of the
    * command that claims the same letter.

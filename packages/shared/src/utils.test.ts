@@ -121,11 +121,22 @@ describe('resolveCommandArgs', () => {
 
   // `@gunshi/plugin-completion` completes the arguments with this copy, so it has to resolve them
   // as the core does when it parses and renders them
-  test.each<[string, ReadonlyMap<string, ArgSchema> | undefined, Args | undefined]>([
+  test.each<[string, ReadonlyMap<string, ArgSchema> | undefined, Args | undefined, boolean?]>([
     [
       'the command shadows a global option by name',
       globalOptions,
       { version: { type: 'string', description: 'Version to release' } }
+    ],
+    [
+      'the command shadows a global option that is written the same',
+      new Map([...globalOptions, ['configFile', { type: 'string', toKebab: true }]]),
+      { 'config-file': { type: 'string' } }
+    ],
+    [
+      'the command shadows a global option that is written the same with its toKebab',
+      new Map([...globalOptions, ['config-file', { type: 'string' }]]),
+      { configFile: { type: 'string' } },
+      true
     ],
     [
       'the command claims the short name of a global option',
@@ -141,9 +152,9 @@ describe('resolveCommandArgs', () => {
     ['no global options', undefined, { port: { type: 'number' } }],
     ['no arguments', globalOptions, undefined],
     ['empty arguments', globalOptions, {}]
-  ])('%s: the same result as the core', (_, globals, args) => {
-    const resolved = resolveCommandArgs(globals, args)
-    const resolvedByCore = resolveCommandArgsOfCore(globals, args)
+  ])('%s: the same result as the core', (_, globals, args, toKebab) => {
+    const resolved = resolveCommandArgs(globals, args, toKebab)
+    const resolvedByCore = resolveCommandArgsOfCore(globals, args, toKebab)
 
     expect(Object.keys(resolved)).toEqual(Object.keys(resolvedByCore))
     expect(resolved).toStrictEqual(resolvedByCore)

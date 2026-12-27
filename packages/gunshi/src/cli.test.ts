@@ -4494,6 +4494,46 @@ describe('global options in the command environment', () => {
     expect(env?.globalOptions?.has('token')).toBe(false)
   })
 
+  test('an argument that is written the same on the command line takes it out of the list too', async () => {
+    let env: Readonly<CommandEnvironment> | undefined
+    let values: unknown
+    const auth = plugin({
+      id: 'auth',
+      setup: ctx => {
+        ctx.addGlobalOption('apiToken', {
+          type: 'boolean',
+          toKebab: true,
+          description: 'Of the plugin'
+        })
+      }
+    })
+    const deploy = define({
+      name: 'deploy',
+      args: { 'api-token': { type: 'string', description: 'Of the command' } },
+      run: ctx => {
+        env = ctx.env
+        values = ctx.values
+      }
+    })
+    const main = define({ name: 'main', run: () => {} })
+    const options = { name: 'app', usageSilent: true, subCommands: { deploy }, plugins: [auth] }
+
+    for (const argv of [
+      ['deploy', '--api-token', 'secret'],
+      ['--api-token', 'secret', 'deploy']
+    ]) {
+      values = undefined
+      await cli(argv, main, options)
+
+      expect(values).toEqual({ 'api-token': 'secret' })
+      expect([...(env?.globalOptions?.keys() ?? [])]).toEqual(['help', 'version'])
+    }
+
+    const help = await cli(['deploy', '--help'], main, options)
+    expect(help).toContain('Of the command')
+    expect(help).not.toContain('Of the plugin')
+  })
+
   test('a global option that only gave up its short name is still in effect', async () => {
     // the command claims `-t`, so the global `token` keeps its long name only (#730)
     const env = await envOf({ tag: { type: 'string', short: 't', description: 'Tag' } })
