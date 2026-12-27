@@ -6059,6 +6059,147 @@ describe('--json', () => {
     expect(JSON.parse(stderr())).toMatchObject({ reason: 'json_not_supported' })
     expect(process.exitCode).toBe(1)
   })
+
+  describe('what the hooks and the plugins print with ctx.log', () => {
+    // prints a line where a plugin can: where its extension is created, and around the command
+    const noisy = plugin({
+      id: 'noisy',
+      setup: ctx => {
+        ctx.decorateCommand(runner => async ctx => {
+          ctx.log('decorator')
+          return await runner(ctx)
+        })
+      },
+      extension: ctx => {
+        ctx.log('extension')
+        return {}
+      }
+    })
+    const hooks: CliOptions = {
+      onBeforeCommand: ctx => {
+        ctx.log('before')
+      },
+      onAfterCommand: ctx => {
+        ctx.log('after')
+      }
+    }
+
+    function captureStdout(): unknown[][] {
+      const spy = vi.spyOn(console, 'log').mockImplementation(() => {})
+      onTestFinished(() => {
+        spy.mockRestore()
+      })
+      return spy.mock.calls
+    }
+
+    test.each([
+      { option: '--help', key: 'help' },
+      { option: '--version', key: 'version' }
+    ])('is left out of the JSON of $option, for any command', async ({ option, key }) => {
+      const stdout = captureStdout()
+      const entry: Command = { name: 'legacy', run: () => {} }
+
+      await cli([option, '--json'], entry, {
+        name: 'demo',
+        version: '1.0.0',
+        plugins: [noisy],
+        ...hooks
+      })
+      // a plugin before the global options plugin wraps it
+      await boneCli([option, '--json'], entry, {
+        name: 'demo',
+        version: '1.0.0',
+        plugins: [noisy, global(), renderer()],
+        ...hooks
+      })
+
+      expect(stdout).toHaveLength(2)
+      for (const [document] of stdout) {
+        expect(JSON.parse(document as string)).toHaveProperty(key)
+      }
+    })
+
+    test('is left out when it is not known which command supports --json', async () => {
+      const stdout = captureStdout()
+      const stderr = defineMockErrorLog()
+      const deploy = define({
+        name: 'deploy',
+        args: { ...jsonArgs, config: { type: 'boolean' } },
+        run: () => {}
+      })
+
+      // `--config` takes a value before the command, and none for the command
+      await cli(
+        ['--config', 'clean', 'deploy', '--json'],
+        { name: 'main', args: { ...jsonArgs }, run: () => {} },
+        {
+          name: 'demo',
+          subCommands: { deploy, clean: define({ name: 'clean', run: () => {} }) },
+          plugins: [
+            plugin({
+              id: 'config',
+              setup: ctx => {
+                ctx.addGlobalOption('config', { type: 'string' })
+              }
+            })
+          ],
+          ...hooks
+        }
+      )
+
+      expect(stdout).toEqual([])
+      expect(JSON.parse(stderr())).toMatchObject({ reason: 'inconsistent_options' })
+    })
+
+    test.each<{ title: string; argv: string[]; entry: Command; printed: string[] }>([
+      {
+        title: 'the --json that a command does not support',
+        argv: ['--json'],
+        entry: { name: 'legacy', run: () => {} },
+        printed: ['before']
+      },
+      {
+        title: 'the --json that a command passes on',
+        argv: ['--json'],
+        entry: { name: 'wrapper', passthrough: true, run: () => {} },
+        printed: ['before', 'after']
+      },
+      {
+        title: 'the --help that a command declares itself',
+        argv: ['--help', '--json'],
+        entry: { name: 'legacy', args: { help: { type: 'boolean' } }, run: () => {} },
+        printed: ['before']
+      }
+    ])('stays with $title', async ({ argv, entry, printed }) => {
+      const stdout = captureStdout()
+      defineMockErrorLog()
+
+      await cli(argv, entry, { name: 'demo', ...hooks })
+
+      expect(stdout).toEqual(printed.map(line => [line]))
+    })
+
+    test('stays with a --help that another plugin answers, in text', async () => {
+      const stdout = captureStdout()
+      const help = plugin({
+        id: 'help',
+        setup: ctx => {
+          ctx.addGlobalOption('help', { type: 'boolean' })
+          ctx.decorateCommand(runner => async ctx => {
+            if (ctx.values.help) {
+              ctx.log('usage')
+              return
+            }
+            return await runner(ctx)
+          })
+        }
+      })
+
+      await boneCli(['--help', '--json'], { name: 'main', run: () => {} }, { plugins: [help] })
+
+      expect(stdout).toEqual([['usage']])
+    })
+  })
 })
 
 describe('sub-commands on the entry command', () => {

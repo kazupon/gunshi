@@ -285,7 +285,7 @@ describe('resolveJsonRequest', () => {
    *
    * @param args - The arguments of the command
    * @param argv - The command line
-   * @param withTokens - Whether to pass the raw tokens, as the global options plugin does
+   * @param withTokens - Whether to pass the raw tokens, as the core and the global options plugin do
    * @returns The request
    */
   function resolve(args: Args, argv: string[], withTokens = true) {
@@ -311,7 +311,7 @@ describe('resolveJsonRequest', () => {
     { argv: [], expected: undefined }
   ])('a command that spreads jsonArgs: $argv is $expected', ({ argv, expected }) => {
     expect(resolve(short, argv)).toBe(expected)
-    // the core passes no tokens, and comes to the same answer
+    // without the raw tokens, the values give the same answer
     expect(resolve(short, argv, false)).toBe(expected)
   })
 
@@ -324,7 +324,7 @@ describe('resolveJsonRequest', () => {
     { argv: ['-j'], expected: undefined }
   ])('a command without a json argument: $argv is $expected', ({ argv, expected }) => {
     expect(resolve({ verbose: { type: 'boolean' } }, argv)).toBe(expected)
-    // the core passes no tokens, and never takes --json for a request of such a command
+    // without the raw tokens, --json is never taken for a request of such a command
     expect(resolve({ verbose: { type: 'boolean' } }, argv, false)).toBeUndefined()
   })
 

@@ -222,11 +222,20 @@ export async function createCommandContext<
   /**
    * NOTE(kazupon): a command that spreads `jsonArgs` and is asked for JSON prints its result as JSON, so
    * the human output of `ctx.log` is silenced, as it is with `usageSilent`. The hooks and the decorators
-   * get the same context, so their `ctx.log` is silenced too. Only the resolved value of the `json`
-   * argument counts here, not the raw tokens: a command that does not support `--json` keeps its output,
-   * and the global options plugin reports the `--json` given to it.
+   * get the same context, so their `ctx.log` is silenced too. A command that does not support `--json`
+   * keeps its output, and the global options plugin reports the `--json` given to it, except when the
+   * plugin answers `--help` or `--version`, which it prints as JSON for such a command too. Without the
+   * plugin, nothing answers them as JSON, so the output stays.
    */
-  const silent = cliOptions.usageSilent || resolveJsonRequest(_args, values) === 'declared'
+  const request = resolveJsonRequest(_args, values, tokens)
+  const silent =
+    cliOptions.usageSilent ||
+    request === 'declared' ||
+    (request === 'undeclared' &&
+      'g:global' in extensions &&
+      ['help', 'version'].some(
+        name => (values as Record<string, unknown>)[name] && env.globalOptions?.has(name)
+      ))
 
   const core = Object.assign(create<CommandContext<G>>(), {
     name: getCommandName(command as Command),

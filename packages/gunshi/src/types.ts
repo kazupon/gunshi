@@ -656,8 +656,9 @@ export interface CommandContext<G extends GunshiParamsConstraint = DefaultGunshi
    * Output a message for humans.
    *
    * If {@linkcode CommandEnvironment.usageSilent} is true, the message is not output. Nor is it when a
-   * command that spreads `jsonArgs` is asked for JSON with `--json`, so that stdout has the JSON only:
-   * the hooks and the plugins get the same function.
+   * command that spreads `jsonArgs` is asked for JSON with `--json`, nor when the global options plugin
+   * prints the help or the version as JSON, so that stdout has the JSON only: the hooks and the plugins
+   * get the same function.
    *
    * @param message - an output message, see {@linkcode console.log}
    * @param optionalParams - an optional parameters, see {@linkcode console.log}
