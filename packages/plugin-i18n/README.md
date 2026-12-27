@@ -87,7 +87,7 @@ await cli(process.argv.slice(2), command, {
 - Default: `{}`
 - Description:
   - Built-in resource translations for different locales. Used for translating gunshi built-in level messages like "USAGE", "OPTIONS", "COMMANDS", etc.
-  - A locale can have only some of the messages: the others are the ones of `en-US`. The messages that you give for `en-US` replace the default English ones
+  - A locale can have only some of the messages: the others are the ones of `en-US`. The messages that you give for `en-US` replace the default English ones. An empty message counts as one that is not given
   - for details, see [Resource Key Naming Conventions](#-resource-key-naming-conventions)
 
 ### `translationAdapterFactory`
@@ -349,7 +349,7 @@ Available extensions:
 - `locale: Intl.Locale`: The current locale
 - `translate<T>(key: T, values?: Record<string, unknown>): string`: Translation function
 - `loadResource(locale: string | Intl.Locale, ctx: CommandContext, command: Command): Promise<boolean>`: Manually load resources for a specific locale and command
-- `registerGlobalOptionResources: (option: string, resources: Record<string, string>) => void`: Register global option resources. If your global option description needs the localization, you can install resource of it at `extension` or `onExtension` hook. The option is described by the text for the current locale, by the one for `en-US` when there is none, and by its own `description` when there is neither. The `resource` of a command can give another text for it, under the key `arg:<option>`
+- `registerGlobalOptionResources: (option: string, resources: Record<string, string>) => void`: Register global option resources. If your global option description needs the localization, you can install resource of it at `extension` or `onExtension` hook. The option is described by the text for the current locale, by the one for `en-US` when there is none, and by its own `description` when there is neither. A translation adapter can look in another locale before `en-US`, such as `fr` for `fr-CA`. The `resource` of a command can give another text for the option, under the key `arg:<option>`
 
 ## 📝 Resource Key Naming Conventions
 
