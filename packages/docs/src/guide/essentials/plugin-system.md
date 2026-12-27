@@ -384,7 +384,7 @@ Users run this command once to generate the script for their shell, then source 
 
 ### Dry Run
 
-Add a `--dry-run` option and wrap side-effect operations that should be skipped when users only want to preview actions:
+Add a `--dryRun` option and wrap side-effect operations that should be skipped when users only want to preview actions:
 
 ::: code-group
 
@@ -432,7 +432,7 @@ await cli(process.argv.slice(2), command, {
 })
 ```
 
-With `--dry-run`, the wrapped operation is skipped and the message is printed through the command context logger:
+With `--dryRun`, the wrapped operation is skipped and the message is printed through the command context logger:
 
 ```sh
 [dryrun] publish package

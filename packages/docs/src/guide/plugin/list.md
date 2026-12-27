@@ -22,7 +22,7 @@ Provides shell completion functionality for bash, zsh, fish, and PowerShell.
 
 ### [@gunshi/plugin-dryrun](https://github.com/kazupon/gunshi/tree/main/packages/plugin-dryrun)
 
-Adds a `--dry-run` option and helpers for printing planned side-effect operations without executing them.
+Adds a `--dryRun` option and helpers for printing planned side-effect operations without executing them.
 
 ### [@gunshi/plugin-suggestion](https://github.com/kazupon/gunshi/tree/main/packages/plugin-suggestion)
 
