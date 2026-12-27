@@ -524,6 +524,8 @@ describe('the run of a lazy command comes from its loader (#881)', () => {
     lazy(loader, { name: 'deploy', args: commandArgs, run })
     // @ts-expect-error `run`, in a definition without args
     lazy(loader, { name: 'deploy', run })
+    // @ts-expect-error `run` that takes `ctx`, next to the args
+    lazy(loader, { name: 'deploy', args: commandArgs, run: ctx => ctx.log(ctx.name) })
     // @ts-expect-error `run` of the command that `define` returns
     lazy(loader, define({ name: 'deploy', args: commandArgs, run }))
     // @ts-expect-error `run` comes from the loader

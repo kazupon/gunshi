@@ -172,6 +172,10 @@ type LazyDefinitionShape = Command & { resource?: unknown }
  * is not, because `define` without `run`, the definition of the guide, returns a command whose `run`
  * is optional, and so does a value of the `Command` type.
  *
+ * So the constraint of a definition with `args` has no `run` either. A function that takes `ctx`, such
+ * as `run: ctx => …`, makes TypeScript use the constraint as the type of the definition, and an optional
+ * `run` there would hide the `run` of the definition.
+ *
  * @internal
  */
 type WithoutRun<D> = ErrorIf<D extends { run: unknown } ? 'run' : never, { run: never }>
@@ -394,7 +398,7 @@ export function lazy<A extends Args>(
  * @returns A {@link LazyCommand | lazy command} that can be executed later
  */
 export function lazy<
-  D extends { args: Args } & Partial<Command<{ args: D['args']; extensions: {} }>>
+  D extends { args: Args } & Omit<Partial<Command<{ args: D['args']; extensions: {} }>>, 'run'>
 >(
   loader: () => Awaitable<
     | LoadedCommand<{ args: D['args']; extensions: {} }>
