@@ -189,6 +189,33 @@ describe('#745 - the command declares an argument of the same name', () => {
     warn.mockRestore()
   })
 
+  test('an argument that is written the same on the command line replaces the option too', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    let enabled: boolean | undefined
+    let profile: string | undefined
+    const deploy = define({
+      name: 'deploy',
+      // `dryRun` of the plugin is written as `--dry-run` for this command
+      toKebab: true,
+      args: { 'dry-run': { type: 'string', description: 'Dry-run profile' } },
+      run: ctx => {
+        enabled = (ctx.extensions as Record<string, DryRunExtension>)[pluginId].enabled
+        profile = ctx.values['dry-run']
+      }
+    })
+
+    await cli(['--dry-run', 'staging'], deploy, {
+      name: 'my-cli',
+      usageSilent: true,
+      plugins: [dryrun()]
+    })
+
+    expect(profile).toBe('staging')
+    expect(enabled).toBe(false)
+    expect(warn).toHaveBeenCalledOnce()
+    warn.mockRestore()
+  })
+
   test('the option is taken to be in effect when the core says nothing', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
 

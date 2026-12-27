@@ -969,6 +969,32 @@ describe('global options', () => {
     expect(output).toEqual([':4'])
   })
 
+  test('an argument of the command shadows the global option that is written the same', async () => {
+    const tree = new Map<string, Command | LazyCommand>([
+      [
+        'release',
+        defineCommand({
+          name: 'release',
+          description: 'Release',
+          toKebab: true,
+          // written as `--color`, with another key than the one of the global option
+          args: { Color: { type: 'string', description: 'Color theme' } },
+          run: NOOP
+        })
+      ]
+    ])
+    await completeWith(['release', '--'], tree)
+
+    // `--no-color` belongs to the global option, so it is not offered either
+    expect(output).toEqual([
+      '--help\tDisplay this help message',
+      '--version\tDisplay this version',
+      '--profile\tProfile',
+      '--color\tColor theme',
+      ':4'
+    ])
+  })
+
   test('registerCompletion registers the arguments of the command only, unless they are given', async () => {
     const t = new RootCommand()
     const params = {

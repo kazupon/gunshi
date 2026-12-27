@@ -22,14 +22,8 @@ import {
 } from '../error.ts'
 import { createPluginContext } from '../plugin/context.ts'
 import { resolveDependencies } from '../plugin/dependency.ts'
-import {
-  create,
-  getCommandSubCommands,
-  isLazyCommand,
-  kebabnize,
-  resolveLazyCommand
-} from '../utils.ts'
-import { resolveCommandArgs } from './args.ts'
+import { create, getCommandSubCommands, isLazyCommand, resolveLazyCommand } from '../utils.ts'
+import { resolveCommandArgs, resolveOptionName } from './args.ts'
 
 import type { Decorators } from '../decorators.ts'
 import type { Plugin, PluginContext } from '../plugin.ts'
@@ -204,7 +198,11 @@ export async function cliCore<G extends GunshiParamsConstraint = DefaultGunshiPa
   }
 
   const commandArgs = getCommandArgs(resolvedCommand)
-  const args = resolveCommandArgs<ExtractArgs<G>>(pluginContext.globalOptions, commandArgs)
+  const args = resolveCommandArgs<ExtractArgs<G>>(
+    pluginContext.globalOptions,
+    commandArgs,
+    resolvedCommand.toKebab
+  )
 
   /**
    * NOTE(kazupon): a plugin cannot tell on its own whether the global option it registered survived
@@ -591,7 +589,8 @@ async function applyPlugins<G extends GunshiParamsConstraint>(
  * Resolve the global options that are in effect for the command being executed.
  *
  * A global option is in effect unless the command declares an argument of its own under the same
- * name, which replaces it. The schema is taken from the merged arguments, so it is the one in effect.
+ * name, which replaces it, or under another key that is written the same on the command line, which
+ * leaves it out of the merged arguments. The schema is taken from them, so it is the one in effect.
  *
  * @param globalOptions - The global options that plugins registered with `addGlobalOption`
  * @param commandArgs - The arguments that the command declares
@@ -606,7 +605,7 @@ function resolveEffectiveGlobalOptions<G extends GunshiParamsConstraint>(
   const effective = new Map<string, ArgSchema>()
   for (const name of globalOptions.keys()) {
     // an own property only: a command declares its arguments, it does not inherit them
-    if (!Object.hasOwn(commandArgs, name)) {
+    if (!Object.hasOwn(commandArgs, name) && Object.hasOwn(args, name)) {
       effective.set(name, args[name])
     }
   }
@@ -667,7 +666,7 @@ function findUnknownOptions(
       continue
     }
 
-    const optionName = resolveOptionName(name, schema, options)
+    const optionName = resolveOptionName(name, schema, options.toKebab)
     knownLongOptions.add(optionName)
     /**
      * NOTE(kazupon): a hidden option is still accepted, so it stays a known option. It is left out
@@ -761,7 +760,7 @@ function findSuggestedValues(
     }
 
     const schema = args[name]
-    const optionName = resolveOptionName(name, schema, options)
+    const optionName = resolveOptionName(name, schema, options.toKebab)
     for (const token of tokens) {
       if (token.kind !== 'option' || !token.rawName || token.value !== undefined) {
         continue
@@ -776,14 +775,6 @@ function findSuggestedValues(
     }
   }
   return indexes
-}
-
-function resolveOptionName(
-  name: string,
-  schema: ArgSchema,
-  options: StrictOptionValidationOptions
-): string {
-  return options.toKebab || schema.toKebab ? kebabnize(name) : name
 }
 
 function createUnknownOptionErrors(unknownOptions: UnknownOption[]): ArgsValidationError[] {
@@ -1524,7 +1515,11 @@ function readPositionals<G extends GunshiParamsConstraint>(
   globalOptions: ReadonlyMap<string, ArgSchema>,
   command: Command<G> | LazyCommand<G>
 ): string[] {
-  const effective = resolveCommandArgs<ExtractArgs<G>>(globalOptions, getCommandArgs(command))
+  const effective = resolveCommandArgs<ExtractArgs<G>>(
+    globalOptions,
+    getCommandArgs(command),
+    command.toKebab
+  )
   const routingArgs = create<Args>()
   for (const [name, schema] of Object.entries(effective)) {
     if (schema.type === 'positional') {
