@@ -275,7 +275,7 @@ The i18n plugin internally uses different key prefixes to organize translations:
 - Argument keys use `arg:` prefix (e.g., `arg:file`, `arg:verbose`)
 - The keys of the resource of a command are namespaced with the name of the command (e.g., `deploy:start`, `deploy:arg:environment`)
 
-The `translate` function takes a key with its prefix and its namespace, and returns an empty string for one without them, such as `start`. Using these helpers ensures:
+The `translate` function takes a key with its prefix and its namespace. It does not find the `start` of the resource of `deploy` under `start` alone, and returns an empty string. Using these helpers ensures:
 
 - Consistent key resolution across your application
 - Proper namespacing when using sub-commands

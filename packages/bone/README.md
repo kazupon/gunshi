@@ -40,6 +40,8 @@ bun add @gunshi/bone
 
 ## 🚀 Usage
 
+This example also needs `@gunshi/plugin-global`, `@gunshi/plugin-renderer` and `@gunshi/plugin-i18n`:
+
 ```js
 import { cli } from '@gunshi/bone'
 import global from '@gunshi/plugin-global'

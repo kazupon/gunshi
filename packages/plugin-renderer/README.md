@@ -25,6 +25,8 @@ bun add @gunshi/plugin-renderer
 
 ## 🚀 Usage
 
+This example also needs `@gunshi/bone`, `@gunshi/definition` and `@gunshi/plugin-global`:
+
 ```ts
 import { cli } from '@gunshi/bone'
 import { define } from '@gunshi/definition'
@@ -211,7 +213,7 @@ await cli(process.argv.slice(2), entry, {
 
 ### Integration with i18n Plugin
 
-The renderer plugin has an optional peer dependency on `@gunshi/plugin-i18n`, so install it in your project to use it. When both plugins are used together, all rendered text automatically uses translations:
+The renderer plugin has an optional peer dependency on `@gunshi/plugin-i18n`, so install it in your project to use it, with `@gunshi/resources` for the built-in messages in other languages. When both plugins are used together, all rendered text automatically uses translations:
 
 ```ts
 import { cli } from 'gunshi' // includes the renderer plugin, which will use Japanese translations

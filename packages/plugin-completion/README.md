@@ -316,7 +316,7 @@ completion({
 
 ### Internationalization Support
 
-When used with `@gunshi/plugin-i18n`, completion descriptions are automatically localized. It is an optional peer dependency, so install it in your project to use it, with `@gunshi/resources` for the built-in descriptions:
+When used with `@gunshi/plugin-i18n`, completion descriptions are automatically localized, in the shells that show them: Bash lists only the values. It is an optional peer dependency, so install it in your project to use it, with `@gunshi/resources` for the built-in descriptions:
 
 ```ts
 import completion from '@gunshi/plugin-completion'
@@ -470,7 +470,7 @@ The completion plugin has an optional dependency on the i18n plugin:
 
 - **Plugin ID**: `g:i18n` (optional)
 - **Purpose**: Provides localized descriptions for completions
-- **Effect**: When the i18n plugin is present, the descriptions of the commands and the arguments that have a resource for the current locale are shown in that locale
+- **Effect**: When the i18n plugin is present, the descriptions of the commands and the arguments that have a resource for the current locale are in that locale
 
 ## 🧩 Context Extensions
 

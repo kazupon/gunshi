@@ -37,6 +37,8 @@ bun add @gunshi/combinators
 
 ## 🚀 Usage
 
+This example also needs `@gunshi/definition`:
+
 ```ts
 import { define } from '@gunshi/definition'
 import {

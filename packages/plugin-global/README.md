@@ -25,6 +25,8 @@ bun add @gunshi/plugin-global
 
 ## 🚀 Usage
 
+This example also needs `@gunshi/bone`, `@gunshi/definition` and `@gunshi/plugin-renderer`:
+
 ```ts
 import { cli } from '@gunshi/bone'
 import { define } from '@gunshi/definition'
