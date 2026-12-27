@@ -81,6 +81,11 @@ jobs:
       - name: Testing
         run: pnpm test
 
+      # `pnpm test` checks the types with the TypeScript of the repository only, and the guide says that gunshi supports
+      # TypeScript 5.9 or higher: this step finds the errors that only 5.9 reports
+      - name: Type checking with TypeScript 5.9
+        run: pnpm --package=typescript@5.9.3 dlx tsc -p tsconfig.ci.json
+
   build:
     runs-on: ${{ matrix.os }}
     strategy:
