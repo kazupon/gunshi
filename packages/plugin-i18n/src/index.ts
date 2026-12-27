@@ -112,7 +112,12 @@ export default function i18n(
     name: 'internationalization',
     dependencies: [{ id: namespacedId('global'), optional: true }] as const,
 
-    extension: ctx => {
+    extension: (ctx, cmd) => {
+      // the arguments of the running command, also the ones that only the loader of a lazy command returns
+      const ownArgKeys = new Set(
+        Object.keys(cmd.args || {}).map(name => resolveArgKey(name, ctx.name))
+      )
+
       function registerGlobalOptionResources(
         option: string,
         resources: Record<string, string>
@@ -128,8 +133,8 @@ export default function i18n(
          * When registering global option resources, we need to set them to the adapter
          * to make sure they are available for translation immediately.
          */
-        if (!builtinGlobalOptions.includes(option)) {
-          const globalOptionKey = resolveArgKey(option, ctx.name)
+        const globalOptionKey = resolveArgKey(option, ctx.name)
+        if (!builtinGlobalOptions.includes(option) && !ownArgKeys.has(globalOptionKey)) {
           const resourceLocaleKeys = Object.keys(resources)
           for (const resourceLocaleKey of resourceLocaleKeys) {
             const message = adapter.getMessage(resourceLocaleKey, globalOptionKey)
@@ -142,10 +147,6 @@ export default function i18n(
             }
           }
         }
-      }
-
-      function getGlobalOptions() {
-        return [...globalOptionResources.keys()]
       }
 
       // define translate function
@@ -173,43 +174,31 @@ export default function i18n(
       function setResource(locale: string | Intl.Locale, resource: BuiltinResource): void {
         const targetLocale = toLocale(locale)
         const targetLocaleStr = toLocaleString(targetLocale)
-        if (localeBuiltinResources.has(targetLocaleStr)) {
-          return
-        }
+        // the messages that are set already stay, and the resource gives the ones that are missing
         localeBuiltinResources.set(
           targetLocaleStr,
-          mapResourceWithBuiltinKey(resource, ctx, getGlobalOptions())
+          Object.assign(
+            mapResourceWithBuiltinKey(resource),
+            localeBuiltinResources.get(targetLocaleStr)
+          )
         )
       }
-
-      // setup built-in global option resources
-      const builtinGlobalOptionResources: Record<string, Record<string, string>> = Object.create(
-        null
-      ) as Record<string, Record<string, string>>
-      for (const globalOption of builtinGlobalOptions) {
-        const resource: Record<string, string> = {}
-        resource[DEFAULT_LOCALE] = (DefaultResource as Record<string, string>)[globalOption]
-        builtinGlobalOptionResources[globalOption] = resource
-      }
-      for (const [locale, resource] of Object.entries(builtinResources)) {
-        for (const globalOption of builtinGlobalOptions) {
-          const globalOptionResource = builtinGlobalOptionResources[globalOption]
-          const message = (resource as Record<string, string>)[globalOption]
-          if (message) {
-            globalOptionResource[locale] = message
-          }
-        }
-      }
-      for (const globalOption of builtinGlobalOptions) {
-        registerGlobalOptionResources(globalOption, builtinGlobalOptionResources[globalOption])
-      }
-
-      // set default locale resources
-      setResource(DEFAULT_LOCALE, DefaultResource as BuiltinResource)
 
       // install built-in locale resources
       for (const [locale, resource] of Object.entries(builtinResources)) {
         setResource(locale, resource)
+      }
+
+      // set default locale resources, after the ones that the user gives for the default locale
+      setResource(DEFAULT_LOCALE, DefaultResource as BuiltinResource)
+
+      // setup built-in global option resources
+      for (const globalOption of builtinGlobalOptions) {
+        const resources: Record<string, string> = {}
+        for (const [locale, resource] of localeBuiltinResources) {
+          resources[locale] = resource[resolveBuiltInKey(globalOption)]
+        }
+        registerGlobalOptionResources(globalOption, resources)
       }
 
       // define loadResource function
@@ -236,22 +225,25 @@ export default function i18n(
           : (Object.create(null) as Record<string, string>)
         /**
          * NOTE(kazupon): the `json` argument of `jsonArgs` is described by the built-in resources, as the
-         * global options are, unless the resource of the command describes it. A command without a
-         * translation of its own keeps the English description of `jsonArgs`.
+         * global options are, unless the app describes it: in the argument, in the resource of the command
+         * or in the adapter. The default message is the description of the argument already.
          */
-        if (isJsonArg(ctx.args.json)) {
+        if (isJsonArg(ctx.args.json) && ctx.args.json.description === DefaultResource.json) {
           const jsonKey = resolveArgKey('json', ctx.name)
-          const description = (
-            builtinResources[localeStr] as Record<string, string | undefined> | undefined
-          )?.json
-          if (resource[jsonKey] === undefined && description) {
-            resource[jsonKey] = description
+          const builtinKey = resolveBuiltInKey('json')
+          const message = [
+            adapter.getMessage(localeStr, jsonKey),
+            localeBuiltinResources.get(localeStr)?.[builtinKey] ??
+              localeBuiltinResources.get(DEFAULT_LOCALE)?.[builtinKey]
+          ].find(text => text && text !== DefaultResource.json)
+          if (message) {
+            resource[jsonKey] ??= message
           }
         }
-        for (const globalOption of getGlobalOptions()) {
-          if (globalOptionResources.has(globalOption)) {
-            const optionResource = globalOptionResources.get(globalOption)!
-            const globalOptionKey = resolveArgKey(globalOption, ctx.name)
+        for (const [globalOption, optionResource] of globalOptionResources) {
+          const globalOptionKey = resolveArgKey(globalOption, ctx.name)
+          // an argument that the command declares under the name of the global option describes itself
+          if (!ownArgKeys.has(globalOptionKey) && !Object.hasOwn(cmd.args || {}, globalOption)) {
             resource[globalOptionKey] =
               optionResource[localeStr] ||
               optionResource[DEFAULT_LOCALE] ||
@@ -376,24 +368,15 @@ async function loadCommandResource(
   return resource
 }
 
-function mapResourceWithBuiltinKey(
-  resource: BuiltinResource,
-  ctx: CommandContext,
-  globalOptions: string[]
-): Record<string, string> {
+function mapResourceWithBuiltinKey(resource: BuiltinResource): Record<string, string> {
   return Object.entries(resource).reduce(
     (acc, [key, value]) => {
-      if (value == null) {
+      // an empty message is no message, so the one of the default locale is used
+      if (!value) {
         return acc
       }
 
-      acc[
-        key.startsWith(ERROR_PREFIX_AND_KEY_SEPARATOR)
-          ? key
-          : globalOptions.includes(key)
-            ? resolveArgKey(key, ctx.name)
-            : resolveBuiltInKey(key)
-      ] = value
+      acc[key.startsWith(ERROR_PREFIX_AND_KEY_SEPARATOR) ? key : resolveBuiltInKey(key)] = value
       return acc
     },
     Object.create(null) as Record<string, string>

@@ -7,6 +7,7 @@ import { namespacedId, resolveArgKey, resolveBuiltInKey, resolveKey } from '@gun
 import { MessageFormat } from 'messageformat'
 import { afterEach, describe, expect, test, vi } from 'vite-plus/test'
 import { createCommandContext } from '../../gunshi/src/context.ts'
+import { lazy } from '../../gunshi/src/definition.ts'
 import { jsonArgs } from '../../gunshi/src/json.ts'
 import {
   createTranslationAdapterForIntlifyMessageFormat,
@@ -20,14 +21,15 @@ import i18n, {
   pluginId
 } from './index.ts'
 
-import type { Args, Command, GunshiParams } from '@gunshi/plugin'
+import type { Args, Command, GunshiParams, LazyCommand, Plugin } from '@gunshi/plugin'
 import type { I18nPluginOptions } from './index.ts'
 import type {
   CommandResource,
   CommandResourceFetcher,
   I18nExtension,
   PluginId,
-  TranslationAdapter
+  TranslationAdapter,
+  TranslationAdapterFactoryOptions
 } from './types.ts'
 
 afterEach(() => {
@@ -250,6 +252,62 @@ describe('extension: translate', () => {
         })
       ).toEqual("Invalid value for '--count': expected number")
     })
+
+    test('the messages given for the default locale replace the default ones', async () => {
+      const plugin = i18n({
+        builtinResources: {
+          'en-US': { USAGE: 'Usage', 'err:arg:required-option': 'Missing {$displayName}' }
+        }
+      })
+      const ctx = await createCommandContext({})
+      const extension = await plugin.extension.factory(ctx, {} as Command)
+
+      expect(extension.translate(resolveBuiltInKey('USAGE'))).toEqual('Usage')
+      expect(
+        extension.translate('err:arg:required-option', {
+          displayName: "'--id'"
+        })
+      ).toEqual("Missing '--id'")
+      // the message of a key that is not given stays
+      expect(extension.translate(resolveBuiltInKey('OPTIONS'))).toEqual('OPTIONS')
+    })
+
+    test('a locale falls back to the messages given for the default locale', async () => {
+      const plugin = i18n({
+        locale: 'fr',
+        builtinResources: {
+          'en-US': { USAGE: 'Usage', OPTIONS: 'Settings' },
+          fr: { OPTIONS: 'Options' }
+        }
+      })
+      const ctx = await createCommandContext({})
+      const extension = await plugin.extension.factory(ctx, {} as Command)
+
+      expect(extension.translate(resolveBuiltInKey('OPTIONS'))).toEqual('Options')
+      expect(extension.translate(resolveBuiltInKey('USAGE'))).toEqual('Usage')
+      expect(extension.translate(resolveBuiltInKey('COMMANDS'))).toEqual('COMMANDS')
+    })
+
+    test('an empty message is the same as a missing one', async () => {
+      const plugin = i18n({
+        locale: 'fr',
+        builtinResources: { 'en-US': { USAGE: '' }, fr: { USAGE: '', OPTIONS: '' } }
+      })
+      const ctx = await createCommandContext({})
+      const extension = await plugin.extension.factory(ctx, {} as Command)
+
+      expect(extension.translate(resolveBuiltInKey('USAGE'))).toEqual('USAGE')
+      expect(extension.translate(resolveBuiltInKey('OPTIONS'))).toEqual('OPTIONS')
+    })
+
+    test('the descriptions of the built-in global options', async () => {
+      const plugin = i18n({ locale: 'ja-JP', builtinResources: { 'ja-JP': resources['ja-JP'] } })
+      const ctx = await createCommandContext({})
+      const extension = await plugin.extension.factory(ctx, {} as Command)
+
+      expect(extension.translate(resolveBuiltInKey('help'))).toEqual('このヘルプメッセージを表示')
+      expect(extension.translate(resolveBuiltInKey('version'))).toEqual('このバージョンを表示')
+    })
   })
 
   describe('translate non-built-in keys', () => {
@@ -415,6 +473,226 @@ describe('extension: registerGlobalOptionResources', () => {
       ]
     })
     expect(outputJa).toContain(debugDescriptionJa)
+  })
+})
+
+describe('the descriptions of the options in the help', () => {
+  /**
+   * Render the help of a command, and read the descriptions of its options.
+   *
+   * @param command - The command
+   * @param options - The options of the i18n plugin
+   * @param plugins - The other plugins
+   * @returns The descriptions, by the name of the option
+   */
+  async function describeOptions(
+    command: Command | LazyCommand,
+    options: I18nPluginOptions,
+    plugins: Plugin[] = []
+  ): Promise<Record<string, string>> {
+    const help = await cli(['--help'], command, {
+      name: 'app',
+      usageSilent: true,
+      plugins: [i18n(options), ...plugins, renderer(), globals()]
+    })
+    const descriptions: Record<string, string> = {}
+    for (const line of (help || '').split('\n')) {
+      const [usage, description = ''] = line.trim().split(/ {2,}/)
+      const name = /--([\w-]+)/.exec(usage)?.[1]
+      if (name) {
+        descriptions[name] = description
+      }
+    }
+    return descriptions
+  }
+
+  describe('an argument of the command under the name of a global option', () => {
+    const args = {
+      version: { type: 'string', description: 'Version to release' }
+    } satisfies Args
+
+    // the keys of the texts of a command named `_` or `err` start as the built-in keys do
+    test.each(['release', '_', 'err', undefined])(
+      'is described by itself, in a command named %s',
+      async name => {
+        const command = { name, args, run: () => {} }
+
+        for (const locale of ['en-US', 'ja-JP', 'fr']) {
+          const descriptions = await describeOptions(command, {
+            locale,
+            builtinResources: resources
+          })
+          expect(descriptions.version).toBe('Version to release')
+          expect(descriptions.help).toBe(
+            locale === 'ja-JP' ? 'このヘルプメッセージを表示' : 'Display this help message'
+          )
+        }
+      }
+    )
+
+    test('is described by the resource of the command', async () => {
+      const command = defineI18n({
+        name: 'release',
+        args,
+        resource: () =>
+          Promise.resolve({
+            description: 'リリースする',
+            'arg:version': 'リリースするバージョン'
+          }),
+        run: () => {}
+      }) as unknown as Command
+
+      const descriptions = await describeOptions(command, {
+        locale: 'ja-JP',
+        builtinResources: resources
+      })
+
+      expect(descriptions.version).toBe('リリースするバージョン')
+    })
+
+    test('is described by itself, in a lazy command with sub-commands that gets it from its loader', async () => {
+      const release = lazy(() => ({ args, run: () => {} }), {
+        name: 'release',
+        subCommands: { list: { name: 'list', run: () => {} } }
+      })
+
+      for (const locale of ['en-US', 'ja-JP']) {
+        const descriptions = await describeOptions(release, { locale, builtinResources: resources })
+        expect(descriptions.version).toBe('Version to release')
+      }
+    })
+
+    test('has no description when the command gives none', async () => {
+      const command = { name: 'release', args: { version: { type: 'string' } }, run: () => {} }
+
+      const descriptions = await describeOptions(command as Command, {})
+
+      expect(descriptions.version).toBe('')
+    })
+
+    test.each(['extension', 'onExtension'] as const)(
+      'is described by itself, when a plugin registers the resources of the option in %s',
+      async hook => {
+        const dependencies = [{ id: pluginId, optional: true }] as const
+        const register = (extension: I18nExtension | undefined): void => {
+          extension?.registerGlobalOptionResources('debug', {
+            'en-US': 'Enable debug mode',
+            'ja-JP': 'デバッグモードを有効にする'
+          })
+        }
+        const debug = plugin<Record<PluginId, I18nExtension>, 'debug', typeof dependencies, {}>({
+          id: 'debug',
+          dependencies,
+          setup: ctx => {
+            ctx.addGlobalOption('debug', { type: 'boolean', description: 'Enable debug mode' })
+          },
+          extension: ctx => {
+            if (hook === 'extension') {
+              register(ctx.extensions[pluginId])
+            }
+            return {}
+          },
+          onExtension: ctx => {
+            if (hook === 'onExtension') {
+              register(ctx.extensions[pluginId])
+            }
+          }
+        })
+        const own = {
+          name: 'attach',
+          args: { debug: { type: 'string', description: 'Address of the debugger' } },
+          run: () => {}
+        } as Command
+
+        const descriptions = await describeOptions(own, { locale: 'ja-JP' }, [debug])
+        expect(descriptions.debug).toBe('Address of the debugger')
+
+        // a command that does not declare it has the option of the plugin
+        const other = { name: 'run', run: () => {} }
+        const otherDescriptions = await describeOptions(other, { locale: 'ja-JP' }, [debug])
+        expect(otherDescriptions.debug).toBe('デバッグモードを有効にする')
+      }
+    )
+  })
+
+  test.each(['en-US', 'ja-JP'])(
+    'the json argument of jsonArgs keeps the description that the command gives it, with the locale %s',
+    async locale => {
+      const command = {
+        name: 'list',
+        args: { json: { ...jsonArgs.json, description: 'Print the projects as JSON' } },
+        run: () => ({ projects: [] })
+      }
+
+      const descriptions = await describeOptions(command, { locale, builtinResources: resources })
+
+      expect(descriptions.json).toBe('Print the projects as JSON')
+    }
+  )
+
+  const list = { name: 'list', args: { ...jsonArgs }, run: () => ({ projects: [] }) }
+
+  test('the json argument of jsonArgs keeps the message that the adapter has', async () => {
+    class Catalog extends DefaultTranslation {
+      constructor(options: TranslationAdapterFactoryOptions) {
+        super(options)
+        this.setResource('fr', { 'list:arg:json': 'Afficher le résultat en JSON' })
+      }
+    }
+
+    for (const json of ['Output the result as JSON', 'Print the result as JSON']) {
+      const descriptions = await describeOptions(list, {
+        locale: 'fr',
+        builtinResources: { 'en-US': { json } },
+        translationAdapterFactory: options => new Catalog(options)
+      })
+      expect(descriptions.json).toBe('Afficher le résultat en JSON')
+    }
+  })
+
+  test('the locale of the built-in resources can be a POSIX locale, as the one of the plugin', async () => {
+    const descriptions = await describeOptions(list, {
+      locale: 'ja_JP.UTF-8',
+      builtinResources: { ja_JP: resources['ja-JP'] }
+    })
+
+    expect(descriptions).toEqual({
+      json: '結果を JSON で出力する',
+      help: 'このヘルプメッセージを表示',
+      version: 'このバージョンを表示'
+    })
+  })
+
+  test.each(['en-US', 'fr'])(
+    'the built-in resources of the default locale are used, with the locale %s',
+    async locale => {
+      const descriptions = await describeOptions(list, {
+        locale,
+        builtinResources: { 'en-US': { help: 'Show the help', json: 'Print the result as JSON' } }
+      })
+
+      expect(descriptions).toEqual({
+        json: 'Print the result as JSON',
+        help: 'Show the help',
+        version: 'Display this version'
+      })
+    }
+  )
+
+  test('the built-in resource of the locale is used, also when it has the default messages', async () => {
+    const descriptions = await describeOptions(list, {
+      locale: 'en-GB',
+      builtinResources: {
+        'en-US': { help: 'Show the help', json: 'Print the result as JSON' },
+        'en-GB': resources['en-US']
+      }
+    })
+
+    expect(descriptions).toEqual({
+      json: 'Output the result as JSON',
+      help: 'Display this help message',
+      version: 'Display this version'
+    })
   })
 })
 

@@ -1085,6 +1085,57 @@ describe('global options', () => {
 
       expect(output).toEqual([...GLOBAL_OPTION_LINES, '--late\t後から登録されたオプション', ':4'])
     })
+
+    test('describes an argument of the command that replaces one by itself, with the i18n plugin', async () => {
+      const release = defineCommand({
+        name: 'release',
+        args: {
+          version: { type: 'string', description: 'Version to release' },
+          late: { type: 'string', description: 'Date of the release' }
+        },
+        run: NOOP
+      })
+
+      await cli(['complete', '--', 'release', '--'], entry, {
+        name: 'mycli',
+        version: '0.0.0',
+        subCommands: { ...tree, release },
+        usageSilent: true,
+        plugins: [i18n({ locale: 'ja-JP' }), completion(), late]
+      })
+
+      expect(output).toEqual([
+        '--help\tDisplay this help message',
+        '--version\tVersion to release',
+        '--late\tDate of the release',
+        ':4'
+      ])
+    })
+
+    test('describes it by itself, when neither the entry nor the command has a name', async () => {
+      const release = {
+        args: { version: { type: 'string', description: 'Version to release' } },
+        run: NOOP
+      } as const
+
+      await cli(
+        ['complete', '--', 'release', '--'],
+        { run: NOOP },
+        {
+          name: 'mycli',
+          version: '0.0.0',
+          subCommands: { release },
+          usageSilent: true,
+          plugins: [i18n(), completion()]
+        }
+      )
+
+      expect(output).toEqual([
+        '--help\tDisplay this help message',
+        '--version\tVersion to release',
+        ':4'
+      ])
+    })
   })
 })
 

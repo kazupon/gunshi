@@ -452,7 +452,7 @@ async function resolveCommand(
        */
     }
   }
-  return await resolveLazyCommand(cmd)
+  return await resolveLazyCommand(cmd, key)
 }
 
 /**

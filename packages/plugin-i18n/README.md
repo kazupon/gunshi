@@ -83,10 +83,11 @@ await cli(process.argv.slice(2), command, {
 
 ### `builtinResources`
 
-- Type: `Record<string, Record<BuiltinResourceKeys, string>>`
+- Type: `Record<string, Partial<Record<BuiltinResourceKeys, string>>>`
 - Default: `{}`
 - Description:
   - Built-in resource translations for different locales. Used for translating gunshi built-in level messages like "USAGE", "OPTIONS", "COMMANDS", etc.
+  - A locale can have only some of the messages: the others are the ones of `en-US`. The messages that you give for `en-US` replace the default English ones
   - for details, see [Resource Key Naming Conventions](#-resource-key-naming-conventions)
 
 ### `translationAdapterFactory`
@@ -108,7 +109,8 @@ This means:
 - If you're using the globals plugin (which adds `--help` and `--version` options), the i18n plugin will automatically handle their translations
 - The translations for "Display this help message" and "Display this version" will be available in your configured locale
 - You can override these translations by providing your own `help` and `version` keys in your built-in resources
-- The description of `--json` of a command that spreads `jsonArgs` ("Output the result as JSON") is translated by the `json` key of the built-in resources in the same way, unless the resource of the command has its own `arg:json`
+- The description of `--json` of a command that spreads `jsonArgs` ("Output the result as JSON") is translated by the `json` key of the built-in resources in the same way, unless the resource of the command has its own `arg:json` or the command gives the argument another description
+- An argument that a command declares under the name of a global option, such as `version`, is the command's own: it keeps the description that the command gives it, and is translated by the resource of the command
 
 Example with globals plugin:
 
