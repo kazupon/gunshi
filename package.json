@@ -1,6 +1,6 @@
 {
   "name": "gunshi-monorepo",
-  "version": "1.0.0-rc.13",
+  "version": "1.0.0-rc.14",
   "private": true,
   "description": "Monorepo for gunshi - JavaScript command-line library, your strategist for CLIs that humans and AI agents use",
   "bugs": {
