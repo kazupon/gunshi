@@ -339,6 +339,42 @@ describe('the keys that a command does not have (#871)', () => {
     define({ name: 'deploy', strict: true, run })
     // @ts-expect-error `desc`, next to the arguments of `jsonArgs`
     define({ name: 'list', args: { ...jsonArgs }, desc: 'List', run: () => ({ ok: true }) })
+    // @ts-expect-error a symbol is not a key of a command either
+    define({ name: 'deploy', [Symbol.iterator]: 'Deploy', run })
+    // @ts-expect-error `any` fits every type except `never`
+    define({ name: 'deploy', desc: JSON.parse('"Deploy"'), run })
+  })
+
+  // the errors of these are on the line of the key: an error at another key would fail the test
+  test('the error is at the key, and not at the keys that a command has', () => {
+    define({
+      name: 'remote',
+      // @ts-expect-error the key of the sub-commands is `subCommands`
+      subcommands: {},
+      run
+    })
+    define({
+      name: 'deploy',
+      // @ts-expect-error `renderHeader` is an option of `cli`, not a key of a command
+      renderHeader: null,
+      run
+    })
+    defineWithTypes<{ extensions: LoggerExtensions }>()({
+      name: 'deploy',
+      // @ts-expect-error `desc` is not a key of a command
+      desc: 'Deploy',
+      run
+    })
+    lazy(loader, {
+      name: 'deploy',
+      // @ts-expect-error `desc` is not a key of a command
+      desc: 'Deploy'
+    })
+    lazyWithTypes<{ extensions: LoggerExtensions }>()(loader, {
+      name: 'deploy',
+      // @ts-expect-error `desc` is not a key of a command
+      desc: 'Deploy'
+    })
   })
 
   test('an array of sub-commands does not take a loader, which has no name', () => {
@@ -352,6 +388,16 @@ describe('the keys that a command does not have (#871)', () => {
     define(base)
     // @ts-expect-error `meta`, spread from the variable
     define({ ...base, description: 'Deploy' })
+  })
+
+  test('define and lazy reject a table of commands, whose keys are the names of the commands', () => {
+    const table: Record<string, { description: string; run: () => void }> = {}
+    // @ts-expect-error a table is for the `subCommands` of a definition
+    define(table)
+    // @ts-expect-error the table, in a spread of it
+    define({ ...table })
+    // @ts-expect-error a table is for the `subCommands` of a definition
+    lazy(loader, table)
   })
 
   test('defineWithTypes rejects them', () => {
@@ -478,6 +524,8 @@ describe('the run of a lazy command comes from its loader (#881)', () => {
     lazy(loader, { name: 'deploy', args: commandArgs, run })
     // @ts-expect-error `run`, in a definition without args
     lazy(loader, { name: 'deploy', run })
+    // @ts-expect-error `run` that takes `ctx`, next to the args
+    lazy(loader, { name: 'deploy', args: commandArgs, run: ctx => ctx.log(ctx.name) })
     // @ts-expect-error `run` of the command that `define` returns
     lazy(loader, define({ name: 'deploy', args: commandArgs, run }))
     // @ts-expect-error `run` comes from the loader

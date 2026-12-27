@@ -101,22 +101,47 @@ type CommandDefinition<
 > = C & Command<{ args: A; extensions: E }> & UnknownKeys<C, Command> & { args?: UnknownArgKeys<A> }
 
 /**
- * The keys of a definition that the shape does not have, mapped to `never`
+ * The keys of a definition that the shape does not have, mapped to a type that names the key
  *
  * NOTE(kazupon): the helpers infer the definition, so that the keys that it has are not optional in
  * their result. A type parameter that is inferred from an object literal takes in every key of the
  * literal, and TypeScript checks no excess property against it, so a typo such as `subcommands`
- * would type-check and be ignored at run time (#871). Mapping the keys that the shape does not have
- * to `never` reports each of them at the key. `Shape` is `Command`, and not `Command<G>`, which has
- * the same keys: TypeScript can leave the name `G` in the type declarations of a package that wraps a
- * helper, where nothing has this name.
+ * would type-check and be ignored at run time (#871). A value does not fit the type of such a key,
+ * so the error is reported at the key, and names it:
+ * `Type 'string' is not assignable to type '{ "'desc' is not a key of a command": never; }'`.
+ *
+ * - A key is optional here when it is optional in the definition: TypeScript also checks this type
+ *   for the definition that the table of `subCommands` expects, where the keys of a lazy command,
+ *   such as `commandName`, are optional.
+ * - A key whose value is `any`, `null` or `undefined` gets `never`. `any` fits every other type, and
+ *   `null` and `undefined` have nothing in common with the type that names the key: TypeScript would
+ *   reduce the whole definition to `never`, and report each of its keys. An optional key that is `any`
+ *   is still accepted, because an optional `never` is `undefined`.
+ * - An index signature gets `never` too, as in `define(table)` of a table of commands. The type that
+ *   names the keys would have an index signature as well, which any object literal type fits.
+ * - `Shape` is `Command`, and not `Command<G>`, which has the same keys: TypeScript can leave the name
+ *   `G` in the type declarations of a package that wraps a helper, where nothing has this name.
  *
  * @internal
  */
 type UnknownKeys<D, Shape> = ErrorIf<
   Exclude<keyof D, keyof Shape>,
-  { [K in Exclude<keyof D, keyof Shape>]?: never }
+  {
+    [K in keyof D as Exclude<K, keyof Shape>]: [D[K]] extends [null | undefined]
+      ? never
+      : {} extends Record<K, 1>
+        ? never
+        : { [M in UnknownKeyMessage<K>]: never }
+  }
 >
+
+/**
+ * The message for a key that a command does not have
+ *
+ * @internal
+ */
+type UnknownKeyMessage<K> =
+  `'${K extends string | number ? K : 'symbol'}' is not a key of a command`
 
 /**
  * The unknown keys of the arguments of a definition, and `unknown` when there are none
@@ -146,6 +171,10 @@ type LazyDefinitionShape = Command & { resource?: unknown }
  * fail as a command without `run`, so it is reported at the key. A `run` that is optional in the type
  * is not, because `define` without `run`, the definition of the guide, returns a command whose `run`
  * is optional, and so does a value of the `Command` type.
+ *
+ * So the constraint of a definition with `args` has no `run` either. A function that takes `ctx`, such
+ * as `run: ctx => …`, makes TypeScript use the constraint as the type of the definition, and an optional
+ * `run` there would hide the `run` of the definition.
  *
  * @internal
  */
@@ -369,7 +398,7 @@ export function lazy<A extends Args>(
  * @returns A {@link LazyCommand | lazy command} that can be executed later
  */
 export function lazy<
-  D extends { args: Args } & Partial<Command<{ args: D['args']; extensions: {} }>>
+  D extends { args: Args } & Omit<Partial<Command<{ args: D['args']; extensions: {} }>>, 'run'>
 >(
   loader: () => Awaitable<
     | LoadedCommand<{ args: D['args']; extensions: {} }>

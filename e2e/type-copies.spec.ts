@@ -452,10 +452,10 @@ await cliOfBone([], { name: 'a', args: { n: { type: 'numbr' } }, run: () => {} }
 }
 
 /**
- * The errors of the keys that an argument does not have (#930), in a directory of its own: the program is not a
- * program that type-checks, as the ones above
+ * The errors of the keys that an argument (#930) or a command (#871) does not have, in a directory of its own: the
+ * program is not a program that type-checks, as the ones above
  */
-const UNKNOWN_ARG_KEY_ERRORS = `import { define } from 'gunshi'
+const UNKNOWN_KEY_ERRORS = `import { define, lazy } from 'gunshi'
 import { define as defineFromDefinition } from '@gunshi/definition'
 import { defineI18n } from '@gunshi/plugin-i18n'
 
@@ -467,6 +467,9 @@ define({ name: 'a', args: { n: { type: 'custom', positional: true, parse } }, ru
 define({ name: 'a', args: { s: { type: 'string', alias: 's', array: true } }, run })
 defineFromDefinition({ name: 'a', args: { s: { type: 'string', desc: 'S', require: true } }, run })
 defineI18n({ name: 'a', args: { s: { type: 'string', alias: 's' } }, resource, run })
+define({ name: 'a', subcommands: {}, desc: 'A', run })
+defineFromDefinition({ name: 'a', desc: 'A', run })
+lazy(() => run, { name: 'a', desc: 'A' })
 `
 
 /**
@@ -578,20 +581,20 @@ export const lazyCommand = traced(lazyWithTypes<Params>())
   expect(checkDeclarations('wrapped-helpers', source)).toBe('')
 })
 
-test('an error of a key that an argument does not have names the key, and the key to use instead', () => {
-  const errors = path.join(dir, 'unknown-arg-key-errors')
+test('an error of a key that an argument or a command does not have names the key', () => {
+  const errors = path.join(dir, 'unknown-key-errors')
   mkdirSync(errors)
-  writeFileSync(path.join(errors, 'errors.ts'), UNKNOWN_ARG_KEY_ERRORS)
+  writeFileSync(path.join(errors, 'errors.ts'), UNKNOWN_KEY_ERRORS)
   writeFileSync(
     path.join(errors, 'tsconfig.json'),
     `${JSON.stringify({ extends: '../tsconfig.json', include: ['*.ts'] })}\n`
   )
   const tsc = path.join(ROOT, 'node_modules', '.bin', 'tsc')
   const result = spawnSync(tsc, ['-p', 'tsconfig.json'], { cwd: errors, encoding: 'utf8' })
-  // the first line of each error: the file, the line and the column, and the message
+  // each error: the file, the line and the column, the message, and the lines with its reasons, which are indented
   const reported = `${result.stdout}${result.stderr}`
-    .split('\n')
-    .filter(line => line.startsWith('errors.ts('))
+    .split(/\n(?=\S)/)
+    .filter(error => error.startsWith('errors.ts('))
   const expected: [number, string][] = [
     [9, `"'positional' is not a key of an argument"`],
     [10, `"'alias' is not a key of an argument: use 'short'"`],
@@ -599,7 +602,12 @@ test('an error of a key that an argument does not have names the key, and the ke
     [11, `"'desc' is not a key of an argument: use 'description'"`],
     [11, `"'require' is not a key of an argument: use 'required'"`],
     // the copy of the types of the i18n plugin
-    [12, `"'alias' is not a key of an argument: use 'short'"`]
+    [12, `"'alias' is not a key of an argument: use 'short'"`],
+    // only the keys that a command does not have, and not `name` and `run` next to them
+    [13, `"'subcommands' is not a key of a command"`],
+    [13, `"'desc' is not a key of a command"`],
+    [14, `"'desc' is not a key of a command"`],
+    [15, `"'desc' is not a key of a command"`]
   ]
   for (const [line, message] of expected) {
     expect(
