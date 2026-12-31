@@ -667,20 +667,27 @@ test('shows the default of an option named like a built-in option or a negated f
   expect(row('--help')).not.toContain('default')
 })
 
-test('a negated form that has the key of another argument shows no default', async () => {
-  const command = define({
-    name: 'tool',
-    args: {
-      'no-dryRun': { type: 'string', default: 'x' },
-      dryRun: { type: 'boolean', negatable: true, toKebab: true }
-    },
-    run: vi.fn<() => void>()
-  })
+test.each([true, false])(
+  'keeps both options when a negated form shares a key but not a spelling (negatable first: %s)',
+  async negatableFirst => {
+    const option = { type: 'string', default: 'x', description: 'A separate option' } as const
+    const dryRun = { type: 'boolean', negatable: true, toKebab: true } as const
+    const command = define({
+      name: 'tool',
+      args: negatableFirst ? { dryRun, 'no-dryRun': option } : { 'no-dryRun': option, dryRun },
+      run: NOOP
+    })
 
-  const usage = (await cli(['--help'], command, { name: 'tool', usageSilent: true })) as string
+    const usage = (await cli(['--help'], command, {
+      name: 'tool',
+      usageSilent: true,
+      usageOptionType: true
+    })) as string
 
-  expect(usage.split('\n').find(line => line.includes('--no-dry-run'))).not.toContain('default')
-})
+    expect(usage).toMatch(/--no-dryRun <no-dryRun> +\[string\] +A separate option \(default: x\)$/m)
+    expect(usage).toMatch(/--no-dry-run +\[boolean\] +Negate --dry-run$/m)
+  }
+)
 
 test('no examples', async () => {
   const command = {

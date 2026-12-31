@@ -6,17 +6,15 @@
 import { createCommandContext } from '@gunshi/plugin'
 import {
   ARG_NEGATABLE_PREFIX,
-  composeNegatableDescription,
   getCommandSubCommands,
   isDeprecated,
   localizable,
-  makeShortLongOptionPair,
   resolveArgKey,
-  resolveBuiltInKey,
   resolveCommandArgs,
   resolveDisplayName,
   resolveKey,
   resolveLazyCommand,
+  resolveNegatedDescription,
   resolveOptionNames
 } from '@gunshi/shared'
 
@@ -396,25 +394,9 @@ export async function registerCompletion({
          * negated form alone in the same way.
          */
         if (schema.negatable && !optionNames.has(`${ARG_NEGATABLE_PREFIX}${optionName}`)) {
-          /**
-           * NOTE(kazupon): a negatable option has no resource of its own unless the user writes one.
-           * `localizable()` composes the text from the `NEGATABLE` built-in resource, but only while
-           * no i18n plugin is installed, because `translate()` answers first and the rest of that
-           * function is then out of reach. Compose it here too, the way the renderer does.
-           */
           target.option(
             `${ARG_NEGATABLE_PREFIX}${optionName}`,
-            hidden
-              ? ''
-              : (await localizeDescription(
-                  resolveArgKey(`${ARG_NEGATABLE_PREFIX}${key}`, ctx.name)
-                )) ||
-                  composeNegatableDescription(
-                    await localizeDescription(resolveBuiltInKey('NEGATABLE'), {
-                      option: makeShortLongOptionPair(schema, key, ctx.toKebab)
-                    }),
-                    makeShortLongOptionPair(schema, key, ctx.toKebab)
-                  )
+            hidden ? '' : await resolveNegatedDescription(ctx, key, localizeDescription)
           )
         }
       } else {
