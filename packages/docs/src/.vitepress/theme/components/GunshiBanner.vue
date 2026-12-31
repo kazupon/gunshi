@@ -17,7 +17,7 @@ const hide = () => {
 }
 
 // Sync with inlined-scripts/banner.js
-const slug = 'v0.27'
+const slug = 'v1.0'
 
 const bannerDismissed = useLocalStorage<boolean>(`gunshi-banner-dismissed-${slug}`, false)
 
@@ -46,7 +46,7 @@ const dismiss = () => {
 
 <template>
   <div ref="el" class="banner banner-dismissed">
-    <div class="text">v0.27 Release 🎉</div>
+    <div class="text">v1.0 Release 🎉</div>
 
     <button type="button" @click="dismiss">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
@@ -92,7 +92,7 @@ html {
   z-index: var(--vp-z-index-layout-top);
   padding: 8px;
   text-align: center;
-  background: #468c56;
+  background: var(--vp-c-brand-3);
   color: #fff;
   font-weight: bold;
   font-size: 18px;
