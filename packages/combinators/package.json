@@ -1,6 +1,6 @@
 {
   "name": "@gunshi/combinators",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "parser combinators for gunshi argument schema",
   "keywords": [
     "cli",
