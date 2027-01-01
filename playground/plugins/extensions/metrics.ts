@@ -17,7 +17,7 @@ export default plugin({
     return {
       recordMetric: (name: string, value: number) => {
         if (verbose) {
-          console.log(`[${commandName}] ${name}: ${value}`)
+          ctx.log(`[${commandName}] ${name}: ${value}`)
         }
       },
       getElapsedTime: () => Date.now() - startTime

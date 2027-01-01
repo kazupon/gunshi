@@ -214,13 +214,13 @@ export default function logger(options: LoggerOptions = {}) {
 
   return plugin({
     id: 'logger',
-    extension: () => ({
+    extension: ctx => ({
       log: (message: string) => {
         // Use options to configure behavior
         if (format === 'json') {
-          console.log(JSON.stringify({ level, message }))
+          ctx.log(JSON.stringify({ level, message }))
         } else {
-          console.log(`[${level}] ${message}`)
+          ctx.log(`[${level}] ${message}`)
         }
       }
     })
@@ -438,13 +438,14 @@ Your plugin should respond to system signals for graceful shutdown. The followin
 
 ```ts
 onExtension: ctx => {
-  const cleanup = async () => {
+  const cleanup = async (exitCode: number) => {
     await ctx.extensions.database.disconnect()
-    process.exit(0)
+    process.exit(exitCode)
   }
 
-  process.once('SIGINT', cleanup)
-  process.once('SIGTERM', cleanup)
+  // By convention, the exit code is 128 + the number of the signal
+  process.once('SIGINT', () => cleanup(130))
+  process.once('SIGTERM', () => cleanup(143))
 }
 ```
 
@@ -496,7 +497,7 @@ The following examples contrast blocking and non-blocking approaches to file ope
 <!-- eslint-skip -->
 
 ```ts
-extension: () => ({
+extension: ctx => ({
   // Bad: Blocks the entire CLI during initialization
   loadConfig: () => {
     const data = fs.readFileSync('./config.json', 'utf8') // Blocks!
@@ -516,9 +517,8 @@ extension: () => ({
       // Process file asynchronously
       const data = await processFile(file)
       results.push(data)
-      console.log(`Processing: ${index + 1}/${files.length}`)
+      ctx.log(`Processing: ${index + 1}/${files.length}`)
     }
-    console.log() // New line after progress
     return results
   }
 })
@@ -545,7 +545,7 @@ extension: () => ({
 })
 
 // Good: Dynamic import loads dependency only when needed
-extension: () => ({
+extension: ctx => ({
   generateReport: async data => {
     // Load 4MB dependency only when report is actually generated
     const { Workbook } = await import('exceljs')
@@ -556,11 +556,11 @@ extension: () => ({
   // Better: Combine with user feedback for perceived performance
   exportData: async (format, data) => {
     if (format === 'excel') {
-      console.log('Loading Excel export module...')
+      ctx.log('Loading Excel export module...')
       const { exportToExcel } = await import('./exporters/excel.js')
       return exportToExcel(data)
     } else if (format === 'pdf') {
-      console.log('Loading PDF export module...')
+      ctx.log('Loading PDF export module...')
       const { exportToPDF } = await import('./exporters/pdf.js')
       return exportToPDF(data)
     }

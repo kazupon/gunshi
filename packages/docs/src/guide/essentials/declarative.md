@@ -229,7 +229,7 @@ const command = define({
 - **Accessing Values**: The resolved value is accessible via `ctx.values`, using the _key_ you defined in the `args` object (e.g., `ctx.values.source`, `ctx.values.destination`).
 - **`ctx.positionals`**: This array still exists and contains the raw string values of the positional arguments in the order they were parsed, the names of the command path first: `app deploy web` gives `['deploy', 'web']`, and the positional arguments of the command itself are `ctx.positionals.slice(ctx.commandPath.length)`. While available, using `ctx.values.<key>` is generally preferred for clarity and consistency.
 - **Descriptions**: The `description` property is used for generating help/usage messages.
-- **Type Conversion**: Positional arguments are strings. To convert or validate the value of one, give it a `parse` function, such as `parse: Number`.
+- **Type Conversion**: Positional arguments are strings. To convert or validate the value of one, give it a `parse` function that throws an error for a wrong value, as the `port` of [Custom Type Arguments](#custom-type-arguments) does.
 
 #### Custom Type Arguments
 
@@ -278,8 +278,8 @@ const command = define({
       description: 'Port number (1024-65535)',
       parse: value => {
         const port = Number(value)
-        if (Number.isNaN(port) || port < 1024 || port > 65_535) {
-          throw new TypeError(`Invalid port: ${value}. Must be a number between 1024 and 65535`)
+        if (!/^\d+$/.test(value) || port < 1024 || port > 65_535) {
+          throw new TypeError(`Invalid port: ${value}. Must be an integer from 1024 to 65535`)
         }
         return port
       }
@@ -550,11 +550,11 @@ await cli(process.argv.slice(2), define({ name: 'app', run: () => {} }), {
   subCommands: {
     deploy: define({ name: 'deploy', run: () => {} })
   },
-  onErrorCommand: (_ctx, error) => {
+  onErrorCommand: (ctx, error) => {
     if (error instanceof AggregateError) {
       const commandError = error.errors.find(isCommandNotFoundError)
       if (commandError) {
-        console.error(`Available commands: ${commandError.candidates.join(', ')}`)
+        ctx.log(`Available commands: ${commandError.candidates.join(', ')}`)
       }
     }
   }
@@ -839,7 +839,6 @@ const command = define({
     },
     host: {
       type: 'string',
-      short: 'h',
       default: 'localhost',
       description: 'Host address'
     }
@@ -858,7 +857,7 @@ ${appName} --port 8080
 ${appName} --host 0.0.0.0 --port 3000
 
 # Using short options
-${appName} -h 192.168.1.100 -p 8080
+${appName} -p 8080
     `.trim()
   },
   run: ctx => {
@@ -966,6 +965,7 @@ The `run` function receives a command context object (`ctx`) with:
 - `explicit`: An object that tracks which arguments were explicitly provided by the user. Each property corresponds to an argument name and is `true` if the user explicitly provided it, `false` otherwise. This is useful for distinguishing between default values and user-provided values.
 - `positionals`: An array of strings containing the raw values of the arguments identified as positional, in the order they were parsed. Useful if you need the original order, but `ctx.values.<key>` is generally recommended.
 - `rest`: An array of strings containing arguments that appear after the `--` separator.
+- `passthrough`: An array of strings containing the arguments that a command with `passthrough` does not take, to pass them on to another program (see [Passing Arguments to Another Program](#passing-arguments-to-another-program)).
 - `_`: The raw argument array passed to the `cli` function (original command line arguments).
 - `tokens`: The raw tokens parsed by `args-tokens`.
 - `omitted`: A boolean indicating if the command was run without specifying a subcommand name.
@@ -973,10 +973,10 @@ The `run` function receives a command context object (`ctx`) with:
 - `description`: The description of the _currently executing_ command.
 - `env`: The command environment settings (name, version, renderers, etc.).
 - `callMode`: Command call mode ('entry', 'subCommand', or 'unexpected') indicating how the command was invoked.
+- `commandPath`: An array of the names of the sub-commands that lead to the command, such as `['remote', 'add']` for `git remote add`. It is empty for the entry command.
 - `toKebab`: Boolean indicating whether camelCase argument names should be converted to kebab-case.
 - `log`: Function for outputting messages for humans, which respects the `usageSilent` setting. It is silenced too when a command that spreads `jsonArgs` is asked for JSON with `--json`, and when Gunshi prints the help or the version as JSON, so that stdout has the JSON only (see [JSON Output](./json-output.md)). Output that must still appear when `usageSilent` is set should use `console.log` / `console.warn`.
 - `extensions`: Command context extensions for plugin functionality.
-- `validationError`: Contains validation errors from argument parsing if any occurred.
 
 #### Tracking Explicitly Provided Arguments
 

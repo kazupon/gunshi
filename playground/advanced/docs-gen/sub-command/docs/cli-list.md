@@ -8,7 +8,7 @@ USAGE:
   my-cli list [OPTIONS]
 
 OPTIONS:
-  -f, --format <format>          Output format (json, table)
+  -f, --format <format>          Output format (choices: json | table)
   -h, --help                     Display this help message
   -v, --version                  Display this version
 

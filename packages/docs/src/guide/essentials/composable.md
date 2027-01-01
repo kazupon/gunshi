@@ -60,15 +60,10 @@ const listCommand = define({
   }
 })
 
-// Define the main command
+// Define the main command: without `run`, it prints its usage when no sub-command is provided
 const mainCommand = define({
   name: 'manage',
-  description: 'Manage resources',
-  run: ctx => {
-    // This runs when no sub-command is provided
-    console.log('Available commands: create, list')
-    console.log('Run "manage --help" for more information')
-  }
+  description: 'Manage resources'
 })
 
 // Run the CLI with composable sub-commands

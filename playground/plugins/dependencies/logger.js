@@ -6,7 +6,7 @@ export default plugin({
   setup: ctx => {
     console.log('1. Logger plugin loaded')
   },
-  extension: () => ({
-    log: msg => console.log(`[LOG] ${msg}`)
+  extension: ctx => ({
+    log: msg => ctx.log(`[LOG] ${msg}`)
   })
 })

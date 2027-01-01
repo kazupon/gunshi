@@ -20,7 +20,7 @@ A utility for processing data
   Output file path (defaults to stdout)
 
 - `-f`, `--format` <format>
-  Output format (json, yaml, xml)
+  Output format (choices: json, yaml, xml)
 
 - `-V`, `--verbose`
   Enable verbose output

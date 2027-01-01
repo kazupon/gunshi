@@ -37,10 +37,7 @@ const subCommands = {
 
 await cli(
   process.argv.slice(2),
-  {
-    description: 'My CLI application',
-    run: () => console.log('Run a sub-command with --help for more info')
-  },
+  { description: 'My CLI application' },
   {
     name: 'my-app',
     version: '1.0.0',

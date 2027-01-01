@@ -57,10 +57,7 @@ const subCommands = {
 
 await cli(
   process.argv.slice(2),
-  {
-    description: 'Development tools CLI',
-    run: () => console.log('Use --help to see available commands')
-  },
+  { description: 'Development tools CLI' },
   {
     name: 'dev-tools',
     version: '2.0.0',

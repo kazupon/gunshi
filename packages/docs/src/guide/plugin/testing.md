@@ -176,7 +176,7 @@ export function myPluginWithDependencies() {
   return plugin({
     id: 'dependent-plugin',
     name: 'Dependent Plugin',
-    dependencies: ['plugin-renderer', { id: 'plugin-i18n', optional: true }],
+    dependencies: ['g:renderer', { id: 'g:i18n', optional: true }],
     extension: (ctx, cmd) => ({
       render: () => 'rendered'
     })
@@ -194,9 +194,9 @@ describe('dependency declaration', () => {
   test('declares dependencies correctly', () => {
     const plugin = myPluginWithDependencies()
 
-    expect(plugin.dependencies).toContain('plugin-renderer')
+    expect(plugin.dependencies).toContain('g:renderer')
     const optionalDep = plugin.dependencies?.find(dep => typeof dep === 'object' && dep.optional)
-    expect(optionalDep).toEqual({ id: 'plugin-i18n', optional: true })
+    expect(optionalDep).toEqual({ id: 'g:i18n', optional: true })
   })
 })
 ```
@@ -609,7 +609,7 @@ export function loggingPlugin() {
     extension: (ctx, cmd) => ({
       log: (message: string) => {
         if (ctx.values.verbose) {
-          console.log(`[${cmd.name}] ${message}`)
+          ctx.log(`[${cmd.name}] ${message}`)
         }
       }
     }),
@@ -685,7 +685,7 @@ export function notificationPlugin() {
           if (logger) {
             logger(`[DEBUG] ${message}`)
           } else {
-            console.log(message)
+            ctx.log(message)
           }
         }
       }

@@ -85,10 +85,7 @@ const subCommands = {
 
 await cli(
   process.argv.slice(2),
-  {
-    description: 'Data processing CLI',
-    run: () => console.log('Use process command to transform data')
-  },
+  { description: 'Data processing CLI' },
   {
     name: 'data-cli',
     version: '1.0.0',

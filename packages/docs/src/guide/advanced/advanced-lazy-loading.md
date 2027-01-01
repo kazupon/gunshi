@@ -98,6 +98,19 @@ const run: CommandRunner<{ args: typeof meta.args }> = async ctx => {
 export default run
 ```
 
+Export the implementation and the metadata separately from the package, so that the CLI can import the metadata alone. `dist` has the files that you build from `src`:
+
+```json [packages/command-a/package.json]
+{
+  "name": "command-a",
+  "type": "module",
+  "exports": {
+    ".": "./dist/runner.js",
+    "./meta": "./dist/meta.js"
+  }
+}
+```
+
 ### 4. Custom Loader
 
 Create a custom loader to dynamically import command implementations:
@@ -188,6 +201,8 @@ async function main() {
 
 await main()
 ```
+
+`commandALazy` is the entry command too, so `my-cli` without a command name runs `command-a`. To print the usage instead, give a command without `run` in its place.
 
 ## Advanced Techniques
 

@@ -26,6 +26,10 @@ bun add gunshi
 
 :::
 
+### Upgrading from v0.x
+
+Follow the [migration checklist](../../release/v1.0.md#migration-checklist) of the v1.0 release notes.
+
 ## LLM-Assisted Development
 
 Gunshi provides tooling to integrate with AI coding assistants such as [Claude Code](https://claude.ai/code).

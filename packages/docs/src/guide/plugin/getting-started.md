@@ -237,8 +237,8 @@ Plugins can extend the command context with new functionality that all commands 
 // Simple example - adding logging functionality
 export default plugin({
   id: 'logger',
-  extension: () => ({
-    log: msg => console.log(msg)
+  extension: ctx => ({
+    log: msg => ctx.log(msg)
   })
 })
 

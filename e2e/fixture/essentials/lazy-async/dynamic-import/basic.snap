@@ -1,1 +1,16 @@
-Use --help to see available commands
+dev-tools (dev-tools v2.0.0)
+
+USAGE:
+  dev-tools [COMMANDS] [OPTIONS]
+
+COMMANDS:
+  build [OPTIONS]           Build the project
+  deploy [OPTIONS]          Deploy to production
+
+For more info, run any command with the `--help` flag:
+  dev-tools <COMMAND> --help
+
+OPTIONS:
+  -h, --help             Display this help message
+  -v, --version          Display this version
+

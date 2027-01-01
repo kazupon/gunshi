@@ -42,9 +42,7 @@ type FullParams = GunshiParams<{
 }>
 ```
 
-The actual type definition uses TypeScript's conditional types to provide flexibility:
-
-<<< ../../../../gunshi/src/types.ts#snippet
+The actual type definition uses TypeScript's conditional types to provide flexibility. See the [API reference of `GunshiParams`](../../api/default/interfaces/GunshiParams.md).
 
 ## Core Functions: `define` and `lazy`
 
@@ -116,7 +114,7 @@ This advanced approach is particularly useful when you want to reuse argument de
 
 ### The Return Type of `run`
 
-`run` returns nothing, a string, which `cli()` returns, or an object, which Gunshi prints as JSON with `--json` when the command spreads `jsonArgs`. The type is `CommandRunnerResult`:
+`run` returns nothing, a string, which `cli()` returns without printing it, or an object, which Gunshi prints as JSON with `--json` when the command spreads `jsonArgs`. The type is `CommandRunnerResult`:
 
 ```ts
 import { define, jsonArgs } from 'gunshi'

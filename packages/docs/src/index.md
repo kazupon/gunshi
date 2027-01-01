@@ -28,7 +28,7 @@ features:
 
   - icon: 🧩
     title: Composable & Lazy
-    details: Create modular sub-commands with context sharing and lazy loading for better performance.
+    details: Create modular sub-commands, and load them lazily for better performance.
 
   - icon: 🎨
     title: Flexible Rendering

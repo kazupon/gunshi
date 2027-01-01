@@ -70,9 +70,9 @@ describe('dependency declaration', () => {
   test('declares dependencies correctly', () => {
     const plugin = myPluginWithDependencies()
 
-    expect(plugin.dependencies).toContain('plugin-renderer')
+    expect(plugin.dependencies).toContain('g:renderer')
     const optionalDep = plugin.dependencies?.find(dep => typeof dep === 'object' && dep.optional)
-    expect(optionalDep).toEqual({ id: 'plugin-i18n', optional: true })
+    expect(optionalDep).toEqual({ id: 'g:i18n', optional: true })
   })
 })
 

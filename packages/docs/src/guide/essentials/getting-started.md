@@ -115,7 +115,10 @@ const command = define({
   }
 })
 
-await cli(process.argv.slice(2), command)
+await cli(process.argv.slice(2), command, {
+  name: 'greeter',
+  version: '1.0.0'
+})
 ```
 
 <!-- eslint-disable markdown/no-missing-label-refs -->
@@ -152,8 +155,10 @@ node cli.js --help
 You'll see a help message like this:
 
 ```sh
+greeter (greeter v1.0.0)
+
 USAGE:
-  COMMAND [OPTIONS]
+  greeter [OPTIONS]
 
 OPTIONS:
   -n, --name <name>          Name to greet
@@ -164,6 +169,7 @@ OPTIONS:
 
 The help message automatically includes:
 
+- Name and version of your CLI, as given to `cli()`
 - Usage line
 - Available options
 - Option descriptions

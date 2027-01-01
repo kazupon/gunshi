@@ -16,11 +16,11 @@ export type PluginId = typeof pluginId
 export default function logger() {
   return plugin({
     id: pluginId,
-    extension: (): LoggerExtension => ({
-      log: msg => console.log(msg),
-      error: msg => console.error(msg),
-      warn: msg => console.warn(msg),
-      debug: msg => console.debug(msg)
+    extension: (ctx): LoggerExtension => ({
+      log: msg => ctx.log(msg),
+      error: msg => ctx.log(`[ERROR] ${msg}`),
+      warn: msg => ctx.log(`[WARN] ${msg}`),
+      debug: msg => ctx.log(`[DEBUG] ${msg}`)
     })
   })
 }

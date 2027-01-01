@@ -129,7 +129,7 @@ OPTIONS:
   -p, --path <path>                    File or directory path to operate on
   -r, --recursive                      Operate recursively on directories
   --no-recursive                       Negate -r, --recursive
-  -o, --operation <operation>          Operation to perform: list, copy, move, or delete
+  -o, --operation <operation>          Operation to perform (choices: list | copy | move | delete)
   -h, --help                           Display this help message
   -v, --version                        Display this version
 
@@ -172,7 +172,7 @@ OPTIONS:
   -p, --path <path>                    [string]  File or directory path to operate on
   -r, --recursive                      [boolean] Operate recursively on directories
   --no-recursive                       [boolean] Negate -r, --recursive
-  -o, --operation <operation>          [string]  Operation to perform: list, copy, move, or delete
+  -o, --operation <operation>          [enum]    Operation to perform (choices: list | copy | move | delete)
   -h, --help                           [boolean] Display this help message
   -v, --version                        [boolean] Display this version
 ```

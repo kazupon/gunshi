@@ -17,7 +17,7 @@ OPTIONS:
   -a, --add           [string]   Add a new task
   -l, --list          [boolean]  List all tasks
   -c, --complete      [string]   Mark a task as complete
-  -p, --priority      [string]   Set task priority (low, medium, high)
+  -p, --priority      [enum]     Set task priority (low, medium, high)
   -d, --due           [string]   Set due date in YYYY-MM-DD format
 
 NOTE: This is a demo application with custom usage formatting.

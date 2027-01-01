@@ -17,11 +17,11 @@ export default function logger() {
     id: pluginId,
     name: 'Logger Plugin',
 
-    extension: (): LoggerExtension => ({
-      log: (msg: string) => console.log(`[LOG] ${msg}`),
-      error: (msg: string) => console.error(`[ERROR] ${msg}`),
-      warn: (msg: string) => console.warn(`[WARN] ${msg}`),
-      debug: (msg: string) => console.debug(`[DEBUG] ${msg}`)
+    extension: (ctx): LoggerExtension => ({
+      log: (msg: string) => ctx.log(`[LOG] ${msg}`),
+      error: (msg: string) => ctx.log(`[ERROR] ${msg}`),
+      warn: (msg: string) => ctx.log(`[WARN] ${msg}`),
+      debug: (msg: string) => ctx.log(`[DEBUG] ${msg}`)
     })
   })
 }

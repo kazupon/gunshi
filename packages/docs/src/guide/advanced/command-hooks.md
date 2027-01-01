@@ -2,7 +2,7 @@
 
 Gunshi provides powerful lifecycle hooks that allow you to intercept and control command execution at various stages.
 
-These hooks enable advanced scenarios like logging, monitoring, validation, and error handling.
+These hooks enable advanced scenarios like logging, monitoring, and error handling.
 
 ## Understanding Command Lifecycle
 
@@ -78,15 +78,15 @@ await cli(process.argv.slice(2), command, {
 
   // Define lifecycle hooks
   onBeforeCommand: ctx => {
-    console.log(`About to run: ${ctx.name}`)
+    ctx.log(`About to run: ${ctx.name}`)
   },
 
   onAfterCommand: (ctx, result) => {
-    console.log(`Command ${ctx.name} completed successfully`)
+    ctx.log(`Command ${ctx.name} completed successfully`)
   },
 
   onErrorCommand: (ctx, error) => {
-    console.error(`Command ${ctx.name} failed:`, error)
+    ctx.log(`Command ${ctx.name} failed: ${error.message}`)
   }
 })
 ```
@@ -151,6 +151,7 @@ holds them for `--json` given to a command that does not support it too, which i
 `ctx.validationError`:
 
 ```ts
+import { appendFile } from 'node:fs/promises'
 import { cli, define } from 'gunshi'
 
 const command = define({
@@ -168,9 +169,12 @@ const command = define({
 
 await cli(process.argv.slice(2), command, {
   validationErrorExitCode: 2,
-  onErrorCommand: (ctx, error) => {
+  onErrorCommand: async (ctx, error) => {
     if (error instanceof AggregateError) {
-      console.error(`[${new Date().toISOString()}] ${ctx.name}: the arguments are wrong`)
+      await appendFile(
+        'deploy.log',
+        `${new Date().toISOString()} ${ctx.name}: the arguments are wrong\n`
+      )
     }
   }
 })
@@ -242,12 +246,12 @@ the `cli()` promise rejects with the `CommandError`. For more, see [Errors and E
 Gunshi provides two distinct mechanisms for controlling command execution:
 
 1. **CLI-level Hooks**: Lifecycle hooks that run **before and after** command execution
-   - `onBeforeCommand`: Pre-execution processing (logging, validation, initialization)
+   - `onBeforeCommand`: Pre-execution processing (logging, initialization)
    - `onAfterCommand`: Post-success processing (cleanup, metrics recording)
    - `onErrorCommand`: Error handling (error logging, rollback)
 
 2. **Plugin Decorators**: **Wrap** the command itself to modify its behavior
-   - `decorateCommand`: Wraps command runner to add or modify functionality
+   - `decorateCommand`: Wraps command runner to add or modify functionality, such as a check that stops the command (see [Validation and Guards](#validation-and-guards))
    - Multiple plugins can chain decorators (decorator pattern)
 
 <!-- eslint-disable markdown/no-missing-label-refs -->
@@ -290,7 +294,7 @@ graph TD
 
 ### Detailed Execution Sequence
 
-1. **`onBeforeCommand` Hook** - Pre-execution setup and validation
+1. **`onBeforeCommand` Hook** - Pre-execution setup
 2. **Plugin Decorator Chain** - Command wrapping by plugins
    - The first registered decorator is the outermost one, and runs first
    - Each decorator wraps the next runner in the chain
@@ -549,7 +553,7 @@ await cli(process.argv.slice(2), command, {
       // Store transaction ID for tracking
       await db?.setCurrentTransaction(transaction.id)
 
-      console.log(`Transaction ${transaction.id} started for command: ${ctx.name}`)
+      ctx.log(`Transaction ${transaction.id} started for command: ${ctx.name}`)
     }
   },
 
@@ -560,7 +564,7 @@ await cli(process.argv.slice(2), command, {
     if (transaction) {
       // Commit on success
       await db.commit(transaction.id)
-      console.log(`Transaction ${transaction.id} committed successfully`)
+      ctx.log(`Transaction ${transaction.id} committed successfully`)
 
       // Clean up transaction reference
       await db.clearCurrentTransaction()
@@ -574,7 +578,7 @@ await cli(process.argv.slice(2), command, {
     if (transaction) {
       // Rollback on error
       await db?.rollback(transaction.id)
-      console.error(`Transaction ${transaction.id} rolled back due to error:`, error.message)
+      ctx.log(`Transaction ${transaction.id} rolled back due to error:`, error.message)
 
       // Log the failed transaction for audit
       await db?.logTransactionFailure({

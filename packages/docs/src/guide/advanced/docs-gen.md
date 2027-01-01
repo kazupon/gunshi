@@ -119,9 +119,10 @@ const listCommand = define({
   description: 'List all resources',
   args: {
     format: {
-      type: 'string',
+      type: 'enum',
       short: 'f',
-      description: 'Output format (json, table)'
+      choices: ['json', 'table'],
+      description: 'Output format'
     }
   }
   // ... and define `run`
@@ -199,9 +200,10 @@ async function main() {
         description: 'Input file path'
       },
       format: {
-        type: 'string',
+        type: 'enum',
         short: 'f',
-        description: 'Output format (json, csv, xml)'
+        choices: ['json', 'csv', 'xml'],
+        description: 'Output format'
       },
       output: {
         type: 'string',
@@ -392,6 +394,7 @@ The renderer function structures the output according to standard man page secti
 - **NAME**: Command name and brief description
 - **SYNOPSIS**: Command syntax overview
 - **DESCRIPTION**: Detailed command description
+- **ARGUMENTS**: Positional arguments with descriptions, when the command has them
 - **OPTIONS**: Available command-line options with descriptions
 - **EXAMPLES**: Usage examples (references the command's help)
 - **AUTHOR**: Author information
@@ -402,40 +405,64 @@ This approach allows you to maintain man pages alongside your CLI code, ensuring
 ```ts [cli.ts]
 import { define } from 'gunshi'
 import { generate } from 'gunshi/generator'
+import { kebabnize } from 'gunshi/utils'
 import { execFileSync } from 'node:child_process'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 
-import type { CommandContext } from 'gunshi'
+import type { ArgSchema, CommandContext } from 'gunshi'
+
+// The symbol of a positional argument, in square brackets when it may be left out
+function positionalSymbol(name: string, schema: ArgSchema) {
+  const required = schema.required ?? (!schema.multiple && schema.default === undefined)
+  const symbol = schema.multiple ? `<${name}> ...` : `<${name}>`
+  return required ? symbol : `[${symbol}]`
+}
 
 // Define custom usage renderer that outputs markdown convertible to man page format (roff) using marked-man
 function renderManPageUsage(ctx: CommandContext) {
   const lines: string[] = []
 
+  // Leave out the hidden and the deprecated arguments, as the help does
+  const args = Object.entries(ctx.args).filter(([, schema]) => !schema.hidden && !schema.deprecated)
+  const positionals = args.filter(([, schema]) => schema.type === 'positional')
+  const options = args.filter(([, schema]) => schema.type !== 'positional')
+
   // NAME
   lines.push(`# ${ctx.name}(1) -- ${ctx.description || 'CLI tool'}`, '')
 
   // SYNOPSIS
+  const symbols = positionals.map(([name, schema]) => positionalSymbol(name, schema))
   lines.push('## SYNOPSIS')
-  lines.push(`${ctx.env.name} [OPTIONS]`, '')
+  lines.push([ctx.env.name, '[OPTIONS]', ...symbols].join(' '), '')
 
   // DESCRIPTION
   lines.push('## DESCRIPTION')
   lines.push(ctx.description || '', '')
 
+  // ARGUMENTS
+  if (positionals.length > 0) {
+    lines.push('## ARGUMENTS')
+    for (const [name, schema] of positionals) {
+      lines.push(`- \`${name}\``)
+      lines.push(`  ${schema.description || ''}`)
+      lines.push('')
+    }
+  }
+
   // OPTIONS
   lines.push('## OPTIONS')
-  for (const [name, schema] of Object.entries(ctx.args)) {
-    const options = [`\`--${name}\``]
+  for (const [key, schema] of options) {
+    // With `toKebab`, the option of `dryRun` is `--dry-run`
+    const name = ctx.toKebab || schema.toKebab ? kebabnize(key) : key
+    const flags = [`\`--${name}\``]
     if (schema.short) {
-      options.unshift(`\`-${schema.short}\``)
+      flags.unshift(`\`-${schema.short}\``)
     }
-    let value = ''
-    if (schema.type !== 'boolean') {
-      value = `<${name}>`
-    }
-    lines.push(`- ${options.join(', ')}${value ? ` ${value}` : ''}`)
-    lines.push(`  ${schema.description || ''}`)
+    const value = schema.type === 'boolean' ? '' : ` <${name}>`
+    const choices = schema.choices ? ` (choices: ${schema.choices.join(', ')})` : ''
+    lines.push(`- ${flags.join(', ')}${value}`)
+    lines.push(`  ${schema.description || ''}${choices}`)
     lines.push('')
   }
 
@@ -473,9 +500,10 @@ async function main() {
         description: 'Output file path (defaults to stdout)'
       },
       format: {
-        type: 'string',
+        type: 'enum',
         short: 'f',
-        description: 'Output format (json, yaml, xml)'
+        choices: ['json', 'yaml', 'xml'],
+        description: 'Output format'
       },
       verbose: {
         type: 'boolean',

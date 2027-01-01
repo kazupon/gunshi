@@ -1,6 +1,6 @@
 # Plugin List
 
-Gunshi provides official plugins that address common CLI development needs. See [Using Plugins](./getting-started.md) for how to use plugins in your application.
+Gunshi provides official plugins that address common CLI development needs. See [Using Optional Plugins](../essentials/plugin-system.md#using-optional-plugins) for how to use them in your application.
 
 ## Official Plugins
 
