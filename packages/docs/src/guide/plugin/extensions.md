@@ -19,9 +19,9 @@ import { define } from 'gunshi'
 // Plugin provides an extension
 const loggerPlugin = plugin({
   id: 'logger',
-  extension: () => ({
-    log: msg => console.log(msg),
-    error: msg => console.error(msg)
+  extension: ctx => ({
+    log: msg => ctx.log(msg),
+    error: msg => ctx.log(`[ERROR] ${msg}`)
   })
 })
 
@@ -162,7 +162,7 @@ export default plugin({
     return {
       recordMetric: (name: string, value: number) => {
         if (verbose) {
-          console.log(`[${commandName}] ${name}: ${value}`)
+          ctx.log(`[${commandName}] ${name}: ${value}`)
         }
       },
       getElapsedTime: () => Date.now() - startTime
@@ -247,14 +247,16 @@ export type PluginId = typeof pluginId
 // Implement the extension
 export default plugin({
   id: pluginId,
-  extension: (): LoggerExtension => ({
-    log: msg => console.log(msg),
-    error: msg => console.error(msg),
-    warn: msg => console.warn(msg),
-    debug: msg => console.debug(msg)
+  extension: (ctx): LoggerExtension => ({
+    log: msg => ctx.log(msg),
+    error: msg => ctx.log(`[ERROR] ${msg}`),
+    warn: msg => ctx.log(`[WARN] ${msg}`),
+    debug: msg => ctx.log(`[DEBUG] ${msg}`)
   })
 })
 ```
+
+An extension prints with `ctx.log`, which Gunshi silences when the command prints JSON, so that stdout has the JSON only (see [JSON Output](../essentials/json-output.md#hooks-and-plugins)).
 
 ### Using Command Context and Parameters
 
@@ -283,7 +285,7 @@ export default plugin({
       get: <T>(key: string): T | undefined => {
         const value = cache.get(key) as T | undefined
         if (debug && value !== undefined) {
-          console.log(`[${commandName}] Cache hit: ${key}`)
+          ctx.log(`[${commandName}] Cache hit: ${key}`)
         }
         return value
       },
@@ -291,7 +293,7 @@ export default plugin({
       set: <T>(key: string, value: T) => {
         cache.set(key, value)
         if (debug) {
-          console.log(`[${commandName}] Cache set: ${key}`)
+          ctx.log(`[${commandName}] Cache set: ${key}`)
         }
       },
 
@@ -340,7 +342,7 @@ export default plugin({
     return {
       log: (message: string) => {
         if (debug) {
-          console.log(`[debug] ${message}`)
+          ctx.log(`[debug] ${message}`)
         }
       }
     }

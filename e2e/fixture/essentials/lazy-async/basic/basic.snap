@@ -1,1 +1,15 @@
-Run a sub-command with --help for more info
+my-app (my-app v1.0.0)
+
+USAGE:
+  my-app [COMMANDS] [OPTIONS]
+
+COMMANDS:
+  hello [OPTIONS]          A greeting command
+
+For more info, run any command with the `--help` flag:
+  my-app <COMMAND> --help
+
+OPTIONS:
+  -h, --help             Display this help message
+  -v, --version          Display this version
+

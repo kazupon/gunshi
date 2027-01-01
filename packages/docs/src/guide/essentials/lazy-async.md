@@ -69,10 +69,7 @@ const subCommands = {
 
 await cli(
   process.argv.slice(2),
-  {
-    description: 'My CLI application',
-    run: () => console.log('Run a sub-command with --help for more info')
-  },
+  { description: 'My CLI application' },
   {
     name: 'my-app',
     version: '1.0.0',
@@ -211,10 +208,7 @@ const subCommands = {
 
 await cli(
   process.argv.slice(2),
-  {
-    description: 'Development tools CLI',
-    run: () => console.log('Use --help to see available commands')
-  },
+  { description: 'Development tools CLI' },
   {
     name: 'dev-tools',
     version: '2.0.0',
@@ -353,10 +347,7 @@ const subCommands = {
 
 await cli(
   process.argv.slice(2),
-  {
-    description: 'Data processing CLI',
-    run: () => console.log('Use process command to transform data')
-  },
+  { description: 'Data processing CLI' },
   {
     name: 'data-cli',
     version: '1.0.0',
@@ -415,7 +406,7 @@ const config = lazy(configLoader, {
 
 await cli(
   process.argv.slice(2),
-  { description: 'CLI with dynamic commands', run: () => {} },
+  { description: 'CLI with dynamic commands' },
   { name: 'my-cli', version: '1.0.0', subCommands: { config } }
 )
 ```

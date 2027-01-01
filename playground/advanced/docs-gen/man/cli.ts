@@ -1,40 +1,64 @@
 import { define } from 'gunshi'
 import { generate } from 'gunshi/generator'
+import { kebabnize } from 'gunshi/utils'
 import { execFileSync } from 'node:child_process'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 
-import type { CommandContext } from 'gunshi'
+import type { ArgSchema, CommandContext } from 'gunshi'
+
+// The symbol of a positional argument, in square brackets when it may be left out
+function positionalSymbol(name: string, schema: ArgSchema) {
+  const required = schema.required ?? (!schema.multiple && schema.default === undefined)
+  const symbol = schema.multiple ? `<${name}> ...` : `<${name}>`
+  return required ? symbol : `[${symbol}]`
+}
 
 // Define custom usage renderer,
 // This custom usage renderer outputs in the markdown that can be converted to a man page format (roff) using marked-man.
 function renderManPageUsage(ctx: CommandContext) {
   const lines: string[] = []
 
+  // Leave out the hidden and the deprecated arguments, as the help does
+  const args = Object.entries(ctx.args).filter(([, schema]) => !schema.hidden && !schema.deprecated)
+  const positionals = args.filter(([, schema]) => schema.type === 'positional')
+  const options = args.filter(([, schema]) => schema.type !== 'positional')
+
   // NAME
   lines.push(`# ${ctx.name}(1) -- ${ctx.description}`, '')
 
   // SYNOPSIS
+  const symbols = positionals.map(([name, schema]) => positionalSymbol(name, schema))
   lines.push('## SYNOPSIS')
-  lines.push(`${ctx.env.name} [OPTIONS]`, '')
+  lines.push([ctx.env.name, '[OPTIONS]', ...symbols].join(' '), '')
 
   // DESCRIPTION
   lines.push('## DESCRIPTION')
   lines.push(ctx.description || '', '') // Direct access to description
 
+  // ARGUMENTS
+  if (positionals.length > 0) {
+    lines.push('## ARGUMENTS')
+    for (const [name, schema] of positionals) {
+      lines.push(`- \`${name}\``)
+      lines.push(`  ${schema.description || ''}`)
+      lines.push('')
+    }
+  }
+
   // OPTIONS
   lines.push('## OPTIONS')
-  for (const [name, schema] of Object.entries(ctx.args)) {
-    const options = [`\`--${name}\``]
+  for (const [key, schema] of options) {
+    // With `toKebab`, the option of `dryRun` is `--dry-run`
+    const name = ctx.toKebab || schema.toKebab ? kebabnize(key) : key
+    const flags = [`\`--${name}\``]
     if (schema.short) {
-      options.unshift(`\`-${schema.short}\``)
+      flags.unshift(`\`-${schema.short}\``)
     }
-    let value = ''
-    if (schema.type !== 'boolean') {
-      value = `<${name}>`
-    }
-    lines.push(`- ${options.join(', ')}${value ? ` ${value}` : ''}`)
-    lines.push(`  ${schema.description || 'CLI tool'}`) // Direct access to schema description
+    const value = schema.type === 'boolean' ? '' : ` <${name}>`
+    const choices = schema.choices ? ` (choices: ${schema.choices.join(', ')})` : ''
+    lines.push(`- ${flags.join(', ')}${value}`)
+    lines.push(`  ${schema.description || ''}${choices}`)
     lines.push('')
   }
 
@@ -72,9 +96,10 @@ async function main() {
         description: 'Output file path (defaults to stdout)'
       },
       format: {
-        type: 'string',
+        type: 'enum',
         short: 'f',
-        description: 'Output format (json, yaml, xml)'
+        choices: ['json', 'yaml', 'xml'],
+        description: 'Output format'
       },
       verbose: {
         type: 'boolean',

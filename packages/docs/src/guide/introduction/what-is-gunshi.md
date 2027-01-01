@@ -12,7 +12,7 @@ Gunshi is designed with several powerful features to make CLI development easier
 
 - 📏 **Simple & AI agent friendly**: Commands with simple APIs, output as JSON, and detects AI agents.
 - ⚙️ **Declarative & Type Safe**: Configure commands declaratively with full TypeScript support and type-safe argument parsing by [args-tokens](https://github.com/kazupon/args-tokens)
-- 🧩 **Composable & Lazy**: Create modular sub-commands with context sharing and lazy loading for better performance.
+- 🧩 **Composable & Lazy**: Create modular sub-commands, and load them lazily for better performance.
 - 🎨 **Flexible Rendering**: Customize usage generation, validation errors, and help messages with pluggable renderers.
 - 🌍 **Internationalization**: Built with global users in mind, featuring locale-aware design, resource management, and multi-language support.
 - 🔌 **Pluggable**: Extensible plugin system with dependency management and lifecycle hooks for modular CLI development.
@@ -30,7 +30,7 @@ The CLIs that you build are used by humans, by scripts, and by AI agents. Gunshi
 
 - **For humans**: The help shows what to type, with the required options spelled out, and an error points to the help of the nearest command ([Auto Usage Generation](../essentials/auto-usage.md))
 - **For scripts**: The errors go to stderr with a non-zero exit code, and a command that spreads `jsonArgs` prints its result and its errors as JSON with `--json` ([Errors and Exit Codes](../essentials/errors.md), [JSON Output](../essentials/json-output.md))
-- **For AI agents**: `--help --json` describes a command as data, the JSON errors tell what to run next, and your CLI can tell when an agent runs it, to stop asking questions ([AI Agent Detection](../advanced/ai-agent-detection.md))
+- **For AI agents**: `--help --json` describes a command as data, the JSON errors tell what to run next, and your CLI can tell when an agent runs it, to stop asking questions ([JSON Output](../essentials/json-output.md), [AI Agent Detection](../advanced/ai-agent-detection.md))
 
 Whether you're building a simple CLI tool or a complex command-line application with multiple sub-commands, Gunshi provides the features you need to create a great user experience.
 
@@ -46,7 +46,7 @@ The Gunshi documentation is organized into three main sections:
 
 - **Advanced**: Explore specialized features organized by topic. Each chapter focuses on a specific advanced capability like internationalization, custom rendering, or type system extensions.
 
-- **Plugin**: Understand the plugin system through a tutorial approach. Learn how to create, configure, and distribute plugins for extending Gunshi's functionality.
+- **Plugin**: Understand the plugin system through a tutorial approach. Learn how to create, configure, and test plugins for extending Gunshi's functionality.
 
 ### Where to Go Next
 

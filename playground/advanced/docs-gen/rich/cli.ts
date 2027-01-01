@@ -15,9 +15,10 @@ async function main() {
         description: 'Input file path'
       },
       format: {
-        type: 'string',
+        type: 'enum',
         short: 'f',
-        description: 'Output format (json, csv, xml)'
+        choices: ['json', 'csv', 'xml'],
+        description: 'Output format'
       },
       output: {
         type: 'string',

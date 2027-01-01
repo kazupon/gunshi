@@ -347,8 +347,9 @@ const command = define({
       description: 'Mark a task as complete'
     },
     priority: {
-      type: 'string',
+      type: 'enum',
       short: 'p',
+      choices: ['low', 'medium', 'high'],
       description: 'Set task priority (low, medium, high)'
     },
     due: {
@@ -911,8 +912,9 @@ const command = define({
       description: 'Mark a task as complete'
     },
     priority: {
-      type: 'string',
+      type: 'enum',
       short: 'p',
+      choices: ['low', 'medium', 'high'],
       description: 'Set task priority (low, medium, high)'
     },
     due: {

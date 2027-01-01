@@ -7,7 +7,8 @@ import {
   extraTopics,
   introduction,
   meta,
-  plugin
+  plugin,
+  releaseNotes
 } from '../src/.vitepress/contents.ts'
 
 import type { Sidebar } from '../src/.vitepress/contents.ts'
@@ -33,7 +34,8 @@ ${renderContents(essentials, base)}
 ${renderContents(advanced, base)}
 ${renderContents(plugin, base)}
 ${renderContents(apiReferences, base, 'index')}
-${renderContents(extraTopics, base)}`
+${renderContents(extraTopics, base)}
+${renderContents(releaseNotes, base)}`
 }
 
 function renderContents(content: Sidebar, base = '', additionalPath = '') {

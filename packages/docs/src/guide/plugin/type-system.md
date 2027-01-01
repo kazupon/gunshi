@@ -146,11 +146,11 @@ export default function logger() {
     id: pluginId,
     name: 'Logger Plugin',
 
-    extension: (): LoggerExtension => ({
-      log: msg => console.log(`[LOG] ${msg}`),
-      error: msg => console.error(`[ERROR] ${msg}`),
-      warn: msg => console.warn(`[WARN] ${msg}`),
-      debug: msg => console.debug(`[DEBUG] ${msg}`)
+    extension: (ctx): LoggerExtension => ({
+      log: msg => ctx.log(`[LOG] ${msg}`),
+      error: msg => ctx.log(`[ERROR] ${msg}`),
+      warn: msg => ctx.log(`[WARN] ${msg}`),
+      debug: msg => ctx.log(`[DEBUG] ${msg}`)
     })
   })
 }
@@ -308,7 +308,7 @@ export default plugin<
     const config = ctx.extensions[baseId].getConfig()
     return {
       log: msg => {
-        if (config.verbose) console.log(msg)
+        if (config.verbose) ctx.log(msg)
       }
     }
   }

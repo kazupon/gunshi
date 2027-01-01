@@ -27,4 +27,7 @@ const command = {
   }
 }
 
-await cli(process.argv.slice(2), command)
+await cli(process.argv.slice(2), command, {
+  name: 'greeter',
+  version: '1.0.0'
+})

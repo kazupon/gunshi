@@ -30,6 +30,6 @@ const config = lazy(configLoader, {
 
 await cli(
   process.argv.slice(2),
-  { description: 'CLI with dynamic commands', run: () => {} },
+  { description: 'CLI with dynamic commands' },
   { name: 'my-cli', version: '1.0.0', subCommands: { config } }
 )

@@ -4,7 +4,6 @@ USAGE:
   my-app [COMMANDS] [OPTIONS]
 
 COMMANDS:
-  [manage]                      Manage resources
   create --name <name>          Create a new resource
   list                          List all resources
 

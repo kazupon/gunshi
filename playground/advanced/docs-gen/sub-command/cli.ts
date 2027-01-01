@@ -23,9 +23,10 @@ const listCommand = define({
   description: 'List all resources',
   args: {
     format: {
-      type: 'string',
+      type: 'enum',
       short: 'f',
-      description: 'Output format (json, table)'
+      choices: ['json', 'table'],
+      description: 'Output format'
     }
   }
 })

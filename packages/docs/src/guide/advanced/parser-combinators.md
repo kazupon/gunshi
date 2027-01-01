@@ -52,7 +52,6 @@ const command = define({
   args: {
     host: {
       type: 'string',
-      short: 'h',
       description: 'Host to bind',
       default: 'localhost'
     },
@@ -90,7 +89,7 @@ import { string, integer, boolean, withDefault, short } from 'gunshi/combinators
 const command = define({
   name: 'serve',
   args: {
-    host: withDefault(short(string({ description: 'Host to bind' }), 'h'), 'localhost'),
+    host: withDefault(string({ description: 'Host to bind' }), 'localhost'),
     port: withDefault(
       short(
         integer({
@@ -986,7 +985,7 @@ const command = define({
 
 // Execute the CLI
 await cli(process.argv.slice(2), command, {
-  name: 'serve-cli',
+  name: 'serve',
   version: '1.0.0'
 })
 ```

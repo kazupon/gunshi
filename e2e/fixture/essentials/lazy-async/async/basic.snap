@@ -1,1 +1,15 @@
-Use process command to transform data
+data-cli (data-cli v1.0.0)
+
+USAGE:
+  data-cli [COMMANDS] [OPTIONS]
+
+COMMANDS:
+  process --input <input> --output <output>          Process data asynchronously
+
+For more info, run any command with the `--help` flag:
+  data-cli <COMMAND> --help
+
+OPTIONS:
+  -h, --help             Display this help message
+  -v, --version          Display this version
+

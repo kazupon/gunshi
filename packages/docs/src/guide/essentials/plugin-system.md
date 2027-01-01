@@ -118,7 +118,7 @@ Here's a simple example using the `defineI18n` helper:
 
 ```js
 import { cli } from 'gunshi'
-import i18n, { defineI18n, resolveKey } from '@gunshi/plugin-i18n'
+import i18n, { defineI18n, pluginId as i18nId, resolveKey } from '@gunshi/plugin-i18n'
 
 // Define resources inline for each locale
 const resources = {
@@ -151,9 +151,8 @@ const command = defineI18n({
     }
   },
   run: ctx => {
-    // Access the i18n plugin extension via its namespaced ID 'g:i18n'
-    // (All Gunshi plugins use the 'g:' prefix to prevent naming conflicts)
-    const t = ctx.extensions['g:i18n'].translate
+    // Access the i18n plugin extension via its plugin ID
+    const t = ctx.extensions[i18nId].translate
     console.log(t(resolveKey('greeting', ctx.name), { name: ctx.values.name }))
     console.log(t(resolveKey('farewell', ctx.name)))
   }
@@ -173,7 +172,7 @@ await cli(process.argv.slice(2), command, {
 <!-- eslint-disable markdown/no-missing-label-refs -->
 
 > [!NOTE]
-> Plugin IDs use namespacing to prevent conflicts and identify ownership. Official Gunshi plugins use the `g:` prefix (e.g., `g:i18n`, `g:completion`). When developing your own plugins, use your organization's namespace (e.g., `myorg:logger`) or scoped package format (e.g., `@company/auth`). For detailed naming conventions and guidelines, see the [Plugin ID Guidelines](../plugin/guidelines.md#plugin-ids).
+> Plugin IDs use namespacing to prevent conflicts and identify ownership. Official Gunshi plugins use the `g:` prefix (e.g., `g:i18n`, `g:completion`), and export their ID as `pluginId`. When developing your own plugins, use your organization's namespace (e.g., `myorg:logger`) or scoped package format (e.g., `@company/auth`). For detailed naming conventions and guidelines, see the [Plugin ID Guidelines](../plugin/guidelines.md#plugin-ids).
 
 <!-- eslint-enable markdown/no-missing-label-refs -->
 
@@ -188,7 +187,7 @@ Key benefits:
 <!-- eslint-disable markdown/no-missing-label-refs -->
 
 > [!NOTE]
-> The `ctx.extensions` object is how plugins extend your command context with additional functionality. The i18n plugin adds translation capabilities through `ctx.extensions['g:i18n']`. To learn more about working with plugin extensions and best practices for accessing them, see the [Context Extensions guide](../advanced/context-extensions.md).
+> The `ctx.extensions` object is how plugins extend your command context with additional functionality. The i18n plugin adds translation capabilities through `ctx.extensions[i18nId]`. To learn more about working with plugin extensions and best practices for accessing them, see the [Context Extensions guide](../advanced/context-extensions.md).
 
 <!-- eslint-enable markdown/no-missing-label-refs -->
 
@@ -297,12 +296,16 @@ pnpm add @gunshi/plugin-completion
 yarn add @gunshi/plugin-completion
 ```
 
+```sh [bun]
+bun add @gunshi/plugin-completion
+```
+
 :::
 
 <!-- eslint-disable markdown/no-missing-label-refs -->
 
 > [!IMPORTANT]
-> Shell completion supports Node.js and Bun, including Bun single-file executables built with `bun build --compile`. The completion feature is not supported on Deno.
+> Shell completion supports Node.js and Bun, including Bun single-file executables built with `bun build --compile`.
 
 <!-- eslint-enable markdown/no-missing-label-refs -->
 
@@ -316,8 +319,9 @@ const command = define({
   name: 'deploy',
   args: {
     environment: {
-      type: 'string',
+      type: 'enum',
       required: true,
+      choices: ['production', 'staging', 'development'],
       description: 'Target environment'
     }
   },
@@ -335,6 +339,7 @@ await cli(process.argv.slice(2), command, {
         entry: {
           args: {
             environment: {
+              // The values that the shell offers, with their descriptions
               handler: () => [
                 { value: 'production', description: 'Production' },
                 { value: 'staging', description: 'Staging' },
@@ -409,12 +414,12 @@ bun add @gunshi/plugin-dryrun
 
 ```js
 import { cli, define } from 'gunshi'
-import dryrun from '@gunshi/plugin-dryrun'
+import dryrun, { pluginId as dryrunId } from '@gunshi/plugin-dryrun'
 
 const command = define({
   name: 'publish',
   async run(ctx) {
-    const dryRun = ctx.extensions['g:dryrun']
+    const dryRun = ctx.extensions[dryrunId]
 
     await dryRun.run(
       async function publishPackage() {
@@ -447,7 +452,7 @@ Plugins work seamlessly together. Here's an example using both i18n and completi
 
 ```js
 import { cli } from 'gunshi'
-import i18n, { defineI18n, resolveKey } from '@gunshi/plugin-i18n'
+import i18n, { defineI18n, pluginId as i18nId, resolveKey } from '@gunshi/plugin-i18n'
 import completion from '@gunshi/plugin-completion'
 
 // Define your resources
@@ -470,13 +475,14 @@ const buildCommand = defineI18n({
   },
   args: {
     mode: {
-      type: 'string',
+      type: 'enum',
+      choices: ['development', 'production'],
       default: 'development',
       description: 'Build mode'
     }
   },
   run: ctx => {
-    const t = ctx.extensions['g:i18n'].translate
+    const t = ctx.extensions[i18nId].translate
     console.log(t(resolveKey('start', ctx.name), { mode: ctx.values.mode }))
     // Build logic here
     console.log(t(resolveKey('success', ctx.name)))
@@ -530,12 +536,6 @@ const command = define({
 
 const plugins = []
 
-// Add completion in development only
-if (process.env.NODE_ENV === 'development') {
-  const completion = await import('@gunshi/plugin-completion')
-  plugins.push(completion.default())
-}
-
 // Add i18n if locale is set
 if (process.env.LANG) {
   const i18n = await import('@gunshi/plugin-i18n')
@@ -548,7 +548,7 @@ await cli(process.argv.slice(2), command, {
 })
 ```
 
-This approach keeps your production builds lean while providing developer features during development.
+This approach loads a plugin only when it is needed.
 
 ## Minimal Setup
 
@@ -568,6 +568,10 @@ pnpm add @gunshi/bone @gunshi/plugin-global @gunshi/plugin-renderer
 
 ```sh [yarn]
 yarn add @gunshi/bone @gunshi/plugin-global @gunshi/plugin-renderer
+```
+
+```sh [bun]
+bun add @gunshi/bone @gunshi/plugin-global @gunshi/plugin-renderer
 ```
 
 :::

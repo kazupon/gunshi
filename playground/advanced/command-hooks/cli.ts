@@ -14,15 +14,15 @@ await cli(
 
     // Define lifecycle hooks
     onBeforeCommand: ctx => {
-      console.log(`About to run: ${ctx.name}`)
+      ctx.log(`About to run: ${ctx.name}`)
     },
 
     onAfterCommand: (ctx, _result) => {
-      console.log(`Command ${ctx.name} completed successfully`)
+      ctx.log(`Command ${ctx.name} completed successfully`)
     },
 
     onErrorCommand: (ctx, error) => {
-      console.error(`Command ${ctx.name} failed:`, error)
+      ctx.log(`Command ${ctx.name} failed: ${error.message}`)
     }
   }
 )

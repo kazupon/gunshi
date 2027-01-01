@@ -9,9 +9,9 @@ export function logger() {
   return plugin({
     id: 'logger',
     name: 'logger',
-    extension: () => ({
-      log: (msg: string) => console.log(msg),
-      warn: (msg: string) => console.warn(msg)
+    extension: ctx => ({
+      log: (msg: string) => ctx.log(msg),
+      warn: (msg: string) => ctx.log(`[WARN] ${msg}`)
     })
   })
 }

@@ -20,7 +20,7 @@ export default plugin({
       get: <T>(key: string): T | undefined => {
         const value = cache.get(key) as T | undefined
         if (debug && value !== undefined) {
-          console.log(`[${commandName}] Cache hit: ${key}`)
+          ctx.log(`[${commandName}] Cache hit: ${key}`)
         }
         return value
       },
@@ -28,7 +28,7 @@ export default plugin({
       set: <T>(key: string, value: T) => {
         cache.set(key, value)
         if (debug) {
-          console.log(`[${commandName}] Cache set: ${key}`)
+          ctx.log(`[${commandName}] Cache set: ${key}`)
         }
       },
 
