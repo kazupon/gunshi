@@ -609,6 +609,7 @@ function getOptionRows<G extends GunshiParams>(ctx: CommandContext<G>): OptionRo
     rows.push({ key, value })
     if (schema.type === 'boolean' && schema.negatable && !COMMON_ARGS_KEYS.includes(key)) {
       const negatedName = `${ARG_NEGATABLE_PREFIX}${resolveDisplayName(key, schema, ctx.toKebab)}`
+      // an argument owns the name that it is written under, even when it is hidden (#732, #743)
       if (!optionNames.has(negatedName)) {
         rows.push({ key, value: `--${negatedName}`, negated: true })
       }

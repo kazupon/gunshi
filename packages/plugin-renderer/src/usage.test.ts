@@ -689,6 +689,35 @@ test.each([true, false])(
   }
 )
 
+test.each<[string, Args, RegExp]>([
+  [
+    'a hidden option',
+    {
+      'no-dryRun': { type: 'string', hidden: true, description: 'Not for the help' },
+      dryRun: { type: 'boolean', negatable: true, toKebab: true }
+    },
+    /--no-dry-run +\[boolean\] +Negate --dry-run$/m
+  ],
+  [
+    'a positional argument',
+    {
+      'no-cache': { type: 'positional', required: false, description: 'A file' },
+      cache: { type: 'boolean', negatable: true }
+    },
+    /--no-cache +\[boolean\] +Negate --cache$/m
+  ]
+])('a negated form that has the key of %s describes itself', async (_, args, row) => {
+  const command = define({ name: 'tool', args, run: NOOP })
+
+  const usage = (await cli(['--help'], command, {
+    name: 'tool',
+    usageSilent: true,
+    usageOptionType: true
+  })) as string
+
+  expect(usage).toMatch(row)
+})
+
 test('no examples', async () => {
   const command = {
     args: {

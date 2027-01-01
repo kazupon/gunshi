@@ -2693,6 +2693,27 @@ describe('#743 - `toKebab` brings two keys under one name', () => {
     expect(candidates).toContain('--no-dry-run\tNegate -d, --dry-run')
   })
 
+  test.each<[string, Args, string[]]>([
+    [
+      'a hidden option',
+      {
+        'no-dryRun': { type: 'string', hidden: true, description: 'Not for the completion' },
+        dryRun: { ...negatable, toKebab: true }
+      },
+      ['--dry-run\tDry run', '--no-dry-run\tNegate -d, --dry-run', ':4']
+    ],
+    [
+      'a positional argument',
+      {
+        'no-cache': { type: 'positional', required: false, description: 'A file' },
+        cache: { type: 'boolean', negatable: true, description: 'Use the cache' }
+      },
+      ['--cache\tUse the cache', '--no-cache\tNegate --cache', ':4']
+    ]
+  ])('a negated form that has the key of %s describes itself', async (_, args, expected) => {
+    expect(await complete(args, false)).toEqual(expected)
+  })
+
   test('without `toKebab` the two are different names, and both are offered', async () => {
     expect(
       await complete(
