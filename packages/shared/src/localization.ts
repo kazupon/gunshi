@@ -13,6 +13,8 @@ import DefaultResource from './resource.ts'
 import {
   composeNegatableDescription,
   makeShortLongOptionPair,
+  resolveArgKey,
+  resolveBuiltInKey,
   resolveExamples,
   resolveKey
 } from './utils.ts'
@@ -125,6 +127,31 @@ export function localizable<
   }
 
   return localize as unknown as Localization<A, C, E>
+}
+
+/**
+ * Resolve the description of a generated negated option for help and completion.
+ *
+ * @param ctx - The command context
+ * @param key - The key of the positive option
+ * @param text - The command's localization function
+ * @returns The translated description or the built-in negation message
+ */
+export async function resolveNegatedDescription(
+  ctx: Pick<CommandContext, 'args' | 'name' | 'toKebab'>,
+  key: string,
+  text: Localization<Args>
+): Promise<string> {
+  const negatedKey = `${ARG_NEGATABLE_PREFIX}${key}`
+  // With per-option `toKebab`, another argument can own the resource key but have a different spelling.
+  if (!ctx.args[negatedKey]) {
+    const description = await text(resolveArgKey(negatedKey, ctx.name))
+    if (description) {
+      return description
+    }
+  }
+  const option = makeShortLongOptionPair(ctx.args[key], key, ctx.toKebab)
+  return composeNegatableDescription(await text(resolveBuiltInKey('NEGATABLE'), { option }), option)
 }
 
 function resolveAndFormatResource(

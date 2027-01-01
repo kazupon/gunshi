@@ -7,7 +7,6 @@ import { ANONYMOUS_COMMAND_NAME } from '@gunshi/plugin'
 import {
   ARG_NEGATABLE_PREFIX,
   COMMON_ARGS,
-  composeNegatableDescription,
   getPassthrough,
   isDeprecated,
   isWithoutRun,
@@ -19,6 +18,7 @@ import {
   resolveBuiltInKey,
   resolveDisplayName,
   resolveKey,
+  resolveNegatedDescription,
   resolveOptionNames
 } from '@gunshi/shared'
 import { isResolvedFromContext, isResolvedWithoutRun } from './runner.ts'
@@ -177,7 +177,7 @@ async function renderOptionalArgsSection<
 >(ctx: Readonly<CommandContext<G>>): Promise<string[]> {
   const messages: string[] = []
   messages.push(`${await ctx.extensions[pluginId].text(resolveBuiltInKey('OPTIONS'))}:`)
-  messages.push(await generateOptionalArgsUsage(ctx, getOptionalArgsPairs(ctx)))
+  messages.push(await generateOptionalArgsUsage(ctx, getOptionRows(ctx)))
   return messages
 }
 
@@ -589,76 +589,32 @@ function getOrderedOptionalArgs<G extends GunshiParams>(
   return orderGlobalOptionsLast(getVisibleOptionalArgs(ctx.args), ctx.env.globalOptions)
 }
 
+type OptionRow = { key: string; value: string; negated?: boolean }
+
 /**
- * Get optional arguments pairs for usage
+ * Keep each row with the argument that generated it. The key `no-dryRun` can name a
+ * declared option `--no-dryRun` and the negation of `dryRun` can render as `--no-dry-run`.
  *
  * @param ctx - A {@link CommandContext | command context}
- * @returns Options pairs for usage
+ * @returns The option rows in display order
  */
-function getOptionalArgsPairs<G extends GunshiParams>(
-  ctx: CommandContext<G>
-): Record<string, string> {
-  /**
-   * NOTE(kazupon): an argument owns the name that it renders under, so the negated form of another
-   * option must not be listed under it (#732). The names are compared as they are rendered, because
-   * `toKebab` can bring two different keys under one name (#743). A `hidden` argument counts: it is
-   * not listed, and neither is a negated form that would take its name.
-   */
+function getOptionRows<G extends GunshiParams>(ctx: CommandContext<G>): OptionRow[] {
   const optionNames = resolveOptionNames(ctx.args, ctx.toKebab)
-
-  return getOrderedOptionalArgs(ctx).reduce(
-    (acc, [name, schema]) => {
-      const displayName = resolveDisplayName(name, schema, ctx.toKebab)
-      let key = makeShortLongOptionPair(schema, name, ctx.toKebab)
-      if (schema.type !== 'boolean') {
-        key = `${key} ${makeValueSymbol(name, schema, ctx.toKebab)}`
+  const rows: OptionRow[] = []
+  for (const [key, schema] of getOrderedOptionalArgs(ctx)) {
+    let value = makeShortLongOptionPair(schema, key, ctx.toKebab)
+    if (schema.type !== 'boolean') {
+      value = `${value} ${makeValueSymbol(key, schema, ctx.toKebab)}`
+    }
+    rows.push({ key, value })
+    if (schema.type === 'boolean' && schema.negatable && !COMMON_ARGS_KEYS.includes(key)) {
+      const negatedName = `${ARG_NEGATABLE_PREFIX}${resolveDisplayName(key, schema, ctx.toKebab)}`
+      if (!optionNames.has(negatedName)) {
+        rows.push({ key, value: `--${negatedName}`, negated: true })
       }
-      acc[name] = key
-      if (schema.type === 'boolean' && schema.negatable && !COMMON_ARGS_KEYS.includes(name)) {
-        const negatedName = `${ARG_NEGATABLE_PREFIX}${displayName}`
-        if (!optionNames.has(negatedName)) {
-          acc[`${ARG_NEGATABLE_PREFIX}${name}`] = `--${negatedName}`
-        }
-      }
-      return acc
-    },
-    Object.create(null) as Record<string, string>
-  )
-}
-
-const resolveNegatableKey = (key: string): string => key.slice(ARG_NEGATABLE_PREFIX.length)
-
-/**
- * Check whether a row of the options is the negated form of an option, which has no default: its key
- * is one that no argument answers to, or the key of an argument that is rendered under another name, as
- * `toKebab` of one of the two can make them.
- *
- * @param ctx - A {@link CommandContext | command context}
- * @param key - The key of the row
- * @param value - The option as the row renders it
- * @returns `true` if the row is a negated form
- */
-function isNegatedRow<G extends GunshiParams>(
-  ctx: Readonly<CommandContext<G>>,
-  key: string,
-  value: string
-): boolean {
-  if (!key.startsWith(ARG_NEGATABLE_PREFIX)) {
-    return false
+    }
   }
-  const schema = ctx.args[key]
-  return !schema || !value.includes(`--${resolveDisplayName(key, schema, ctx.toKebab)}`)
-}
-
-function resolveNegatableType<G extends GunshiParams>(
-  key: string,
-  ctx: Readonly<CommandContext<G>>
-) {
-  /**
-   * NOTE(kazupon): the key of an argument wins over the option that a negated form negates, and a
-   * negated form is a boolean flag whether or not the option it negates can be reached from here.
-   */
-  return (ctx.args[key] ?? ctx.args[resolveNegatableKey(key)])?.type ?? 'boolean'
+  return rows
 }
 
 async function generateDefaultDisplayValue<
@@ -721,7 +677,7 @@ async function resolveDisplayValue<
  * Generate optional arguments usage
  *
  * @param ctx - A {@link CommandContext | command context}
- * @param optionsPairs - Options pairs for usage
+ * @param rows - Option rows for usage
  * @returns Generated options usage
  */
 async function generateOptionalArgsUsage<
@@ -729,43 +685,24 @@ async function generateOptionalArgsUsage<
     args: Args
     extensions: Extensions
   }>
->(ctx: CommandContext<G>, optionsPairs: Record<string, string>): Promise<string> {
-  const optionsPairsEntries = Object.entries(optionsPairs)
-  if (optionsPairsEntries.length === 0) {
+>(ctx: CommandContext<G>, rows: OptionRow[]): Promise<string> {
+  if (rows.length === 0) {
     return ''
   }
 
-  const optionsMaxLength = Math.max(...optionsPairsEntries.map(([, value]) => displayWidth(value)))
-
+  const optionsMaxLength = Math.max(...rows.map(({ value }) => displayWidth(value)))
   const optionSchemaMaxLength = ctx.env.usageOptionType
-    ? Math.max(...optionsPairsEntries.map(([key]) => displayWidth(resolveNegatableType(key, ctx))))
+    ? Math.max(...rows.map(({ key }) => displayWidth(ctx.args[key].type)))
     : 0
 
   const usages = await Promise.all(
-    optionsPairsEntries.map(async ([key, value]) => {
-      let rawDesc = await ctx.extensions[pluginId].text(resolveArgKey(key, ctx.name))
-      if (!rawDesc && !ctx.args[key] && key.startsWith(ARG_NEGATABLE_PREFIX)) {
-        /**
-         * NOTE(kazupon): only a key that no argument answers to may be read as the negated form of
-         * another option, and only when that option is there to be negated.
-         */
-        const name = resolveNegatableKey(key)
-        const schema = ctx.args[name]
-        if (schema) {
-          const optionKey = makeShortLongOptionPair(schema, name, ctx.toKebab)
-          rawDesc = composeNegatableDescription(
-            await ctx.extensions[pluginId].text(resolveBuiltInKey('NEGATABLE'), {
-              option: optionKey
-            }),
-            optionKey
-          )
-        }
-      }
-      const optionsSchema = ctx.env.usageOptionType ? `[${resolveNegatableType(key, ctx)}] ` : ''
+    rows.map(async ({ key, value, negated }) => {
+      const rawDesc = negated
+        ? await resolveNegatedDescription(ctx, key, ctx.extensions[pluginId].text)
+        : await ctx.extensions[pluginId].text(resolveArgKey(key, ctx.name))
+      const optionsSchema = ctx.env.usageOptionType ? `[${ctx.args[key].type}] ` : ''
       const valueDesc =
-        ctx.env.usageOptionValue === false || isNegatedRow(ctx, key, value)
-          ? ''
-          : await resolveDisplayValue(ctx, key)
+        ctx.env.usageOptionValue === false || negated ? '' : await resolveDisplayValue(ctx, key)
       /**
        * NOTE(kazupon): a row is padded only where something follows, so that a row without a description
        * has no trailing spaces (#872), as a row of the commands section has none (#727). The `[]` symbols are

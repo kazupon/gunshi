@@ -2681,6 +2681,18 @@ describe('#743 - `toKebab` brings two keys under one name', () => {
     ).toEqual(['--dry-run\tDry run', ':4'])
   })
 
+  test('a negated form with a different spelling keeps its own description', async () => {
+    const candidates = await complete(
+      {
+        'no-dryRun': { type: 'string', description: 'A separate option' },
+        dryRun: { ...negatable, toKebab: true }
+      },
+      false
+    )
+    expect(candidates).toContain('--no-dryRun\tA separate option')
+    expect(candidates).toContain('--no-dry-run\tNegate -d, --dry-run')
+  })
+
   test('without `toKebab` the two are different names, and both are offered', async () => {
     expect(
       await complete(
