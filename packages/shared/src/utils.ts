@@ -184,7 +184,8 @@ export function resolveOptionNames(args: Args, toKebab?: boolean): Set<string> {
  * command. An argument of the command shadows the global option of the same name, as it is written on
  * the command line, and it shadows the same way by short name: a global option gives up its short name
  * to an argument of the command that claims the same letter, and keeps its long name. Among the arguments
- * of the command, the first one that declares a short name keeps it.
+ * of the command, the first one that declares a short name keeps it. Of two global options that are
+ * written the same, the first one registered keeps the name and the other is left out.
  *
  * NOTE(kazupon): a copy of the function that the core of gunshi resolves the arguments with. The
  * core does not export its own, to keep it out of the public API. `@gunshi/plugin-completion`
@@ -218,14 +219,25 @@ export function resolveCommandArgs<A extends Args = Args>(
   }
 
   const resolved = create<Args>()
+  // the global options that stay, by the names that they are written under on the command line
+  const globalOptionNames = new Set<string>()
   for (const [name, schema] of globalOptions ?? []) {
     /**
      * NOTE(kazupon): `toKebab` can bring two different keys under one name on the command line, such as
      * `dryRun` and `dry-run`, and the command owns that name too, so the global option is left out. One
      * with the same key as an argument of the command is replaced where it is merged.
      */
-    if (optionNames.has(resolveDisplayName(name, schema, toKebab)) && !Object.hasOwn(own, name)) {
+    const optionName = resolveDisplayName(name, schema, toKebab)
+    if (optionNames.has(optionName) && !Object.hasOwn(own, name)) {
       continue
+    }
+    // two global options written the same: the later one is left out, as in the core, which warns
+    // about it for the command that runs. One replaced by key does not claim the name.
+    if (globalOptionNames.has(optionName)) {
+      continue
+    }
+    if (!Object.hasOwn(own, name)) {
+      globalOptionNames.add(optionName)
     }
     /**
      * NOTE(kazupon): a copy, because the schema is the one that the plugin registered, which every

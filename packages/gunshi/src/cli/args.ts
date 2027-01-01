@@ -14,7 +14,8 @@ import type { Args, ArgSchema } from '../types.ts'
  * command that runs. An argument of the command shadows the global option of the same name, as it is
  * written on the command line, and it shadows the same way by short name: a global option gives up its
  * short name to an argument of the command that claims the same letter, and keeps its long name. Among
- * the arguments of the command, the first one that declares a short name keeps it.
+ * the arguments of the command, the first one that declares a short name keeps it. Of two global
+ * options that are written the same, the first one registered keeps the name and the other is left out.
  *
  * NOTE(kazupon): this is not exported from the entry points. `@gunshi/plugin-completion` completes
  * the arguments the same way with the copy in `@gunshi/shared`, and the tests of that copy pin it
@@ -68,14 +69,37 @@ export function resolveCommandArgs<A extends Args = Args>(
   }
 
   const resolved = create<Args>()
+  // the global options that stay, by the names that they are written under on the command line
+  const globalOptionNames = new Map<string, string>()
   for (const [name, schema] of globalOptions ?? []) {
     /**
      * NOTE(kazupon): `toKebab` can bring two different keys under one name on the command line, such as
      * `dryRun` and `dry-run`, and the command owns that name too, so the global option is left out. One
      * with the same key as an argument of the command is replaced where it is merged.
      */
-    if (optionNames.has(resolveOptionName(name, schema, toKebab)) && !Object.hasOwn(own, name)) {
+    const optionName = resolveOptionName(name, schema, toKebab)
+    if (optionNames.has(optionName) && !Object.hasOwn(own, name)) {
       continue
+    }
+    /**
+     * Two global options can be written the same too, as `configFile` with `toKebab`
+     * and `config-file` are, and a long name cannot be given up the way a short name is, so the one
+     * that was registered later is left out and the first one keeps the name. One that an argument of
+     * the command replaces by key does not claim the name, as the argument that replaces it is written
+     * under its own name, which may be another one.
+     */
+    const taken = globalOptionNames.get(optionName)
+    if (taken !== undefined) {
+      if (command) {
+        console.warn(
+          `Long name '--${optionName}' of the global option '${name}' is already used by '${taken}'. ` +
+            `Global option '${name}' is left out.`
+        )
+      }
+      continue
+    }
+    if (!Object.hasOwn(own, name)) {
+      globalOptionNames.set(optionName, name)
     }
     /**
      * NOTE(kazupon): a copy, because the schema is the one that the plugin registered, which every
