@@ -98,6 +98,46 @@ describe('resolveCommandArgs', () => {
         configFile: { type: 'string' }
       } satisfies Args)
       expect(Object.keys(replaced)).toEqual(['help', 'version', 'configFile', 'config-file'])
+
+      // a positional global option is never written as a long name, so it neither claims the
+      // name nor is left out for it, in either registration order
+      warn.mockClear()
+      const positionalFirst: Args = resolveCommandArgs(
+        new Map<string, ArgSchema>([
+          ['configFile', { type: 'positional', toKebab: true }],
+          ['config-file', { type: 'boolean' }]
+        ]),
+        {},
+        undefined,
+        'add'
+      )
+      expect(Object.keys(positionalFirst)).toEqual(['configFile', 'config-file'])
+      const positionalLater: Args = resolveCommandArgs(
+        new Map<string, ArgSchema>([
+          ['config-file', { type: 'boolean' }],
+          ['configFile', { type: 'positional', toKebab: true }]
+        ]),
+        {},
+        undefined,
+        'add'
+      )
+      expect(Object.keys(positionalLater)).toEqual(['config-file', 'configFile'])
+      expect(warn).not.toHaveBeenCalled()
+
+      // when the later global option is the one replaced by key, the command argument takes its
+      // place under its own name, so there is no collision to warn about
+      const laterReplaced: Args = resolveCommandArgs(
+        new Map<string, ArgSchema>([
+          ['config-file', { type: 'boolean' }],
+          ['configFile', { type: 'string', toKebab: true }]
+        ]),
+        { configFile: { type: 'string' } } satisfies Args,
+        undefined,
+        'add'
+      )
+      expect(Object.keys(laterReplaced)).toEqual(['config-file', 'configFile'])
+      expect(laterReplaced.configFile).toEqual({ type: 'string' })
+      expect(warn).not.toHaveBeenCalled()
     } finally {
       warn.mockRestore()
     }

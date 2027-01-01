@@ -233,10 +233,14 @@ export function resolveCommandArgs<A extends Args = Args>(
     }
     // two global options written the same: the later one is left out, as in the core, which warns
     // about it for the command that runs. One replaced by key does not claim the name.
-    if (globalOptionNames.has(optionName)) {
+    if (
+      schema.type !== 'positional' &&
+      !Object.hasOwn(own, name) &&
+      globalOptionNames.has(optionName)
+    ) {
       continue
     }
-    if (!Object.hasOwn(own, name)) {
+    if (schema.type !== 'positional' && !Object.hasOwn(own, name)) {
       globalOptionNames.add(optionName)
     }
     /**

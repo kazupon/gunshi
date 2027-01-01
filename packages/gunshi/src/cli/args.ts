@@ -88,7 +88,10 @@ export function resolveCommandArgs<A extends Args = Args>(
      * the command replaces by key does not claim the name, as the argument that replaces it is written
      * under its own name, which may be another one.
      */
-    const taken = globalOptionNames.get(optionName)
+    const taken =
+      schema.type === 'positional' || Object.hasOwn(own, name)
+        ? undefined
+        : globalOptionNames.get(optionName)
     if (taken !== undefined) {
       if (command) {
         console.warn(
@@ -98,7 +101,7 @@ export function resolveCommandArgs<A extends Args = Args>(
       }
       continue
     }
-    if (!Object.hasOwn(own, name)) {
+    if (schema.type !== 'positional' && !Object.hasOwn(own, name)) {
       globalOptionNames.set(optionName, name)
     }
     /**
