@@ -143,6 +143,40 @@ describe('resolveCommandArgs', () => {
     }
   })
 
+  test('two global options written the same both stay when both take a value, or neither does', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      // two booleans, as a `dryRun` from one plugin and a `dry-run` from another on a command
+      // with `toKebab`, so `--dry-run` turns both on
+      const booleans: Args = resolveCommandArgs(
+        new Map<string, ArgSchema>([
+          ['dryRun', { type: 'boolean' }],
+          ['dry-run', { type: 'boolean' }]
+        ]),
+        {},
+        true,
+        'add'
+      )
+      expect(Object.keys(booleans)).toEqual(['dryRun', 'dry-run'])
+
+      // two options that both take a value stay too
+      const values: Args = resolveCommandArgs(
+        new Map<string, ArgSchema>([
+          ['configFile', { type: 'string', toKebab: true }],
+          ['config-file', { type: 'string' }]
+        ]),
+        {},
+        undefined,
+        'add'
+      )
+      expect(Object.keys(values)).toEqual(['configFile', 'config-file'])
+
+      expect(warn).not.toHaveBeenCalled()
+    } finally {
+      warn.mockRestore()
+    }
+  })
+
   test('a global option gives up a short name that the command claims', () => {
     // the return type is the one of the command, as the core resolves it: the global options are
     // there at run time, so the result is read through `Args` to reach them
