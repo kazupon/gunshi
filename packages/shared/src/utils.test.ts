@@ -163,6 +163,16 @@ describe('resolveCommandArgs', () => {
       ]),
       {}
     ],
+    [
+      'two boolean global options written the same',
+      new Map<string, ArgSchema>([
+        ...globalOptions,
+        ['dryRun', { type: 'boolean' }],
+        ['dry-run', { type: 'boolean' }]
+      ]),
+      {},
+      true
+    ],
     ['no global options', undefined, { port: { type: 'number' } }],
     ['no arguments', globalOptions, undefined],
     ['empty arguments', globalOptions, {}]
