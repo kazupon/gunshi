@@ -184,7 +184,9 @@ export function resolveOptionNames(args: Args, toKebab?: boolean): Set<string> {
  * command. An argument of the command shadows the global option of the same name, as it is written on
  * the command line, and it shadows the same way by short name: a global option gives up its short name
  * to an argument of the command that claims the same letter, and keeps its long name. Among the arguments
- * of the command, the first one that declares a short name keeps it.
+ * of the command, the first one that declares a short name keeps it. Of two global options that are
+ * written the same, the later one is left out only when exactly one of them is a boolean, so a pair
+ * that both take a value, or neither does, both stay.
  *
  * NOTE(kazupon): a copy of the function that the core of gunshi resolves the arguments with. The
  * core does not export its own, to keep it out of the public API. `@gunshi/plugin-completion`
@@ -218,14 +220,30 @@ export function resolveCommandArgs<A extends Args = Args>(
   }
 
   const resolved = create<Args>()
+  // the first global option that stays under each name that it is written under on the command line
+  const firstGlobals = new Map<string, ArgSchema>()
   for (const [name, schema] of globalOptions ?? []) {
     /**
      * NOTE(kazupon): `toKebab` can bring two different keys under one name on the command line, such as
      * `dryRun` and `dry-run`, and the command owns that name too, so the global option is left out. One
      * with the same key as an argument of the command is replaced where it is merged.
      */
-    if (optionNames.has(resolveDisplayName(name, schema, toKebab)) && !Object.hasOwn(own, name)) {
+    const optionName = resolveDisplayName(name, schema, toKebab)
+    if (optionNames.has(optionName) && !Object.hasOwn(own, name)) {
       continue
+    }
+    // two global options written the same: the later one is left out only when exactly one of
+    // them is a boolean, as in the core, which warns about it for the command that runs. One
+    // replaced by key does not claim the name.
+    const first =
+      schema.type === 'positional' || Object.hasOwn(own, name)
+        ? undefined
+        : firstGlobals.get(optionName)
+    if (first !== undefined && (first.type === 'boolean') !== (schema.type === 'boolean')) {
+      continue
+    }
+    if (first === undefined && schema.type !== 'positional' && !Object.hasOwn(own, name)) {
+      firstGlobals.set(optionName, schema)
     }
     /**
      * NOTE(kazupon): a copy, because the schema is the one that the plugin registered, which every

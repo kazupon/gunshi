@@ -14,7 +14,9 @@ import type { Args, ArgSchema } from '../types.ts'
  * command that runs. An argument of the command shadows the global option of the same name, as it is
  * written on the command line, and it shadows the same way by short name: a global option gives up its
  * short name to an argument of the command that claims the same letter, and keeps its long name. Among
- * the arguments of the command, the first one that declares a short name keeps it.
+ * the arguments of the command, the first one that declares a short name keeps it. Of two global
+ * options that are written the same, the later one is left out only when exactly one of them is a
+ * boolean, so a pair that both take a value, or neither does, both stay.
  *
  * NOTE(kazupon): this is not exported from the entry points. `@gunshi/plugin-completion` completes
  * the arguments the same way with the copy in `@gunshi/shared`, and the tests of that copy pin it
@@ -68,14 +70,42 @@ export function resolveCommandArgs<A extends Args = Args>(
   }
 
   const resolved = create<Args>()
+  // the first global option that stays under each name that it is written under on the command line
+  const firstGlobals = new Map<string, { name: string; schema: ArgSchema }>()
   for (const [name, schema] of globalOptions ?? []) {
     /**
      * NOTE(kazupon): `toKebab` can bring two different keys under one name on the command line, such as
      * `dryRun` and `dry-run`, and the command owns that name too, so the global option is left out. One
      * with the same key as an argument of the command is replaced where it is merged.
      */
-    if (optionNames.has(resolveOptionName(name, schema, toKebab)) && !Object.hasOwn(own, name)) {
+    const optionName = resolveOptionName(name, schema, toKebab)
+    if (optionNames.has(optionName) && !Object.hasOwn(own, name)) {
       continue
+    }
+    /**
+     * Two global options can be written the same too, as `configFile` with `toKebab`
+     * and `config-file` are, and a long name cannot be given up the way a short name is. The later
+     * one is left out only when exactly one of the two is a boolean, as that is the pair that cannot
+     * be read: a pair that both take a value, or neither does, both stay, so `--dry-run` still
+     * turns on both a `dryRun` and a `dry-run` boolean. One that an argument of the command
+     * replaces by key does not claim the name, as the argument that replaces it is written under
+     * its own name, which may be another one.
+     */
+    const first =
+      schema.type === 'positional' || Object.hasOwn(own, name)
+        ? undefined
+        : firstGlobals.get(optionName)
+    if (first !== undefined && (first.schema.type === 'boolean') !== (schema.type === 'boolean')) {
+      if (command) {
+        console.warn(
+          `Long name '--${optionName}' of the global option '${name}' is already used by '${first.name}'. ` +
+            `Global option '${name}' is left out.`
+        )
+      }
+      continue
+    }
+    if (first === undefined && schema.type !== 'positional' && !Object.hasOwn(own, name)) {
+      firstGlobals.set(optionName, { name, schema })
     }
     /**
      * NOTE(kazupon): a copy, because the schema is the one that the plugin registered, which every
