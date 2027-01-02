@@ -299,17 +299,20 @@ export function isCommandNotFoundError(error: unknown): error is CommandNotFound
   if (error instanceof CommandNotFoundError) {
     return true
   }
+  // the brand comes first, as for `isCommandError`: reading the properties of any other error
+  // could run a getter that throws, and the error that the command threw would be lost. Accept
+  // only an own brand, so that an inherited one cannot mark arbitrary objects.
+  if (
+    !isRecord(error) ||
+    !Object.hasOwn(error, COMMAND_NOT_FOUND_ERROR_BRAND) ||
+    error[COMMAND_NOT_FOUND_ERROR_BRAND] !== true
+  ) {
+    return false
+  }
   // Consumers such as `@gunshi/plugin-renderer` and `@gunshi/plugin-suggestion` read these
   // properties, so an error from another copy must have the shape that this type predicate
   // promises, however it is recognized. The constructor of every copy sets all of them.
-  if (!isRecord(error) || !hasCommandNotFoundErrorShape(error)) {
-    return false
-  }
-  // Accept only an own brand, so that an inherited one cannot mark arbitrary objects.
-  return (
-    Object.hasOwn(error, COMMAND_NOT_FOUND_ERROR_BRAND) &&
-    error[COMMAND_NOT_FOUND_ERROR_BRAND] === true
-  )
+  return hasCommandNotFoundErrorShape(error)
 }
 
 /**
@@ -322,13 +325,17 @@ export function isCommandResolutionError(error: unknown): error is CommandResolu
   if (error instanceof CommandResolutionError) {
     return true
   }
-  if (!isRecord(error) || !hasCommandResolutionErrorShape(error)) {
+  // the brand comes first, as for `isCommandError`: reading the properties of any other error
+  // could run a getter that throws, and the error that the command threw would be lost. Accept
+  // only an own brand, so that an inherited one cannot mark arbitrary objects.
+  if (
+    !isRecord(error) ||
+    !Object.hasOwn(error, COMMAND_RESOLUTION_ERROR_BRAND) ||
+    error[COMMAND_RESOLUTION_ERROR_BRAND] !== true
+  ) {
     return false
   }
-  return (
-    Object.hasOwn(error, COMMAND_RESOLUTION_ERROR_BRAND) &&
-    error[COMMAND_RESOLUTION_ERROR_BRAND] === true
-  )
+  return hasCommandResolutionErrorShape(error)
 }
 
 /**
@@ -466,13 +473,15 @@ export function isArgsValidationError(error: unknown): error is ArgsValidationEr
   if (error instanceof ArgsValidationError) {
     return true
   }
-  // Consumers such as `@gunshi/plugin-renderer` use `code` as a resource key and read `values`,
-  // so an error from another copy must have the shape that this type predicate promises.
-  if (!isRecord(error) || !hasArgsValidationErrorShape(error)) {
+  // the brand comes first, as for `isCommandError`: reading the properties of any other error
+  // could run a getter that throws, and the error that the command threw would be lost.
+  // `args-tokens` checks its registry brand, which also covers subclasses from another copy.
+  if (!isRecord(error) || !isBrandedArgsValidationError(error)) {
     return false
   }
-  // `args-tokens` checks its registry brand, which also covers subclasses from another copy.
-  return isBrandedArgsValidationError(error)
+  // Consumers such as `@gunshi/plugin-renderer` use `code` as a resource key and read `values`,
+  // so an error from another copy must have the shape that this type predicate promises.
+  return hasArgsValidationErrorShape(error)
 }
 
 function isRecord(value: unknown): value is Record<PropertyKey, unknown> {
