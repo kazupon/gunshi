@@ -1,6 +1,6 @@
 {
   "name": "@gunshi/definition",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "utilities for gunshi command definition",
   "keywords": [
     "cli",

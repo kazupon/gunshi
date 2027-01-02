@@ -1,6 +1,6 @@
 {
   "name": "@gunshi/plugin-suggestion",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "suggestion plugin for gunshi",
   "keywords": [
     "cli",

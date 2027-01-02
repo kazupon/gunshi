@@ -1,6 +1,6 @@
 {
   "name": "@gunshi/plugin-completion",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "completion plugin for gunshi",
   "keywords": [
     "cli",

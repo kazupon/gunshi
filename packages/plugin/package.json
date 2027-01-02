@@ -1,6 +1,6 @@
 {
   "name": "@gunshi/plugin",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "plugin development kit for gunshi",
   "keywords": [
     "cli",
