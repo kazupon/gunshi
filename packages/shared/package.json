@@ -1,6 +1,6 @@
 {
   "name": "@gunshi/shared",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "shared utils for gunshi",
   "keywords": [
     "cli",
