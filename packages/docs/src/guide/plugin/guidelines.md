@@ -61,7 +61,7 @@ export const pluginId = 'g:i18n' as const
 
 ### Short Names of Global Options
 
-A short name belongs to one global option for the whole CLI. `-h` and `-v` are taken by `@gunshi/plugin-global`, which is installed before anything else, and any plugin that reaches for a letter another plugin already registered gets its option registered without the short name — with a warning naming both of them. The long name always works.
+A short name belongs to one global option for the whole CLI. `-h` and `-v` are taken by `@gunshi/plugin-global`, which is installed before anything else, and any plugin that reaches for a letter another plugin already registered gets its option registered without the short name — with a warning naming both of them. The option keeps its long name.
 
 The plugins of a CLI know nothing of each other, so the author of the CLI is often in no position to resolve the collision. Prefer a plugin that leaves it to them:
 

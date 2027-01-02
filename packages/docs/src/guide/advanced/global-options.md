@@ -74,4 +74,5 @@ See [Context Extensions](./context-extensions.md) for more about the extensions 
 - Every command takes a global option, whether it is written before or after the command name: `todo --file work.json add milk` and `todo add milk --file work.json` both give `work.json` to `add`
 - The usage of every command shows the global options, the main command included
 - When a command declares an argument with the same name, the command owns the name: it reads its own argument, with its own default, and the global option is not in effect for it
+- When two global options are written the same, such as `configFile` with `toKebab: true` and `config-file`, and the command declares neither name itself, both stay if both take a value or neither does, and each reads what was typed. If only one of them takes a value, the one registered later is left out, with a warning
 - `ctx.env.globalOptions` holds the global options in effect for the running command
