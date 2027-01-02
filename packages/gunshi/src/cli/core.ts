@@ -619,8 +619,9 @@ async function applyPlugins<G extends GunshiParamsConstraint>(
  * Resolve the global options that are in effect for the command being executed.
  *
  * A global option is in effect unless the command declares an argument of its own under the same
- * name, which replaces it, or under another key that is written the same on the command line, which
- * leaves it out of the merged arguments. The schema is taken from them, so it is the one in effect.
+ * name, which replaces it, or {@linkcode resolveCommandArgs} leaves it out of the merged arguments,
+ * because an argument of the command or another global option is written the same on the command
+ * line. The schema is taken from the merged arguments, so it is the one in effect.
  *
  * @param globalOptions - The global options that plugins registered with `addGlobalOption`
  * @param commandArgs - The arguments that the command declares

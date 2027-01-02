@@ -183,14 +183,15 @@ export default function dryrun(
        * NOTE(kazupon): the option of this plugin is a global option, and an argument that the command
        * declares under the same name replaces it (#745). The value under the name is then the
        * command's, and reading it as this plugin's flag would either skip real work that nobody asked
-       * to skip, or run for real after the user asked for a dry run. The core says which global
+       * to skip, or run for real after the user asked for a dry run. A global option of another
+       * plugin that is written the same can take the name too (#1087). The core says which global
        * options are in effect; when it says nothing, as when a command context is built on its own,
        * the option is taken to be in effect.
        */
       const inEffect = ctx.env.globalOptions?.has(optionName) ?? true
       if (!inEffect) {
         console.warn(
-          `The command "${ctx.name ?? ''}" declares an argument under the name of "${optionName}", the global option of @gunshi/plugin-dryrun, and replaces it. Dry-run mode stays off for this command. Rename either of them, for example with \`dryrun({ name: '...' })\`.`
+          `The global option "${optionName}" of @gunshi/plugin-dryrun is not in effect for the command "${ctx.name ?? ''}", because an argument of the command or another global option has the same name. Dry-run mode stays off for this command. Rename either of them, for example with \`dryrun({ name: '...' })\`.`
         )
       }
       const enabled = inEffect && ctx.values[optionName] === true

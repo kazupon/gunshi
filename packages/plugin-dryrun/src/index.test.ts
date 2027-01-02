@@ -3,6 +3,7 @@ import { cli } from '../../gunshi/src/cli.ts'
 import { define } from '../../gunshi/src/definition.ts'
 import { createDecorators } from '../../gunshi/src/decorators.ts'
 import { createPluginContext } from '../../gunshi/src/plugin/context.ts'
+import { plugin } from '../../gunshi/src/plugin/core.ts'
 import dryrun, { pluginId } from './index.ts'
 
 import type { ArgSchema, Command, CommandContext, CommandContextCore } from '@gunshi/plugin'
@@ -227,6 +228,39 @@ describe('#745 - the command declares an argument of the same name', () => {
 
     expect(extension.enabled).toBe(true)
     expect(warn).not.toHaveBeenCalled()
+    warn.mockRestore()
+  })
+})
+
+describe('#1087 - a global option of another plugin is written the same', () => {
+  test('dry-run mode stays off, and the report gives another global option as a cause too', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    let enabled: boolean | undefined
+    // it takes a value and is registered first, so the core leaves `dryRun` out
+    const profiles = plugin({
+      id: 'profiles',
+      setup: ctx => ctx.addGlobalOption('dry-run', { type: 'string' })
+    })
+    const deploy = define({
+      name: 'deploy',
+      toKebab: true,
+      run: ctx => {
+        enabled = (ctx.extensions as Record<string, DryRunExtension>)[pluginId].enabled
+      }
+    })
+
+    await cli(['--dry-run', 'staging'], deploy, {
+      name: 'my-cli',
+      usageSilent: true,
+      plugins: [profiles, dryrun()]
+    })
+
+    expect(enabled).toBe(false)
+    // the first report is of the core, and names the two options
+    expect(warn).toHaveBeenCalledTimes(2)
+    const message = warn.mock.calls[1][0] as string
+    expect(message).toContain('@gunshi/plugin-dryrun')
+    expect(message).toContain('another global option')
     warn.mockRestore()
   })
 })

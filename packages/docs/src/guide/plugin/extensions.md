@@ -315,6 +315,8 @@ export default plugin({
 
 A global option is merged into the arguments of every command, and a command may declare an argument of its own under the same name. The command's argument then **replaces** the global option, and `ctx.values[name]` holds the command's value — not your plugin's flag. Reading it anyway makes the plugin act on a value that was never meant for it.
 
+A global option of another plugin can take the name too: of two that are written the same on the command line, the one registered later is left out when only one of them takes a value. See [How Global Options Work](../advanced/global-options.md#how-global-options-work).
+
 `ctx.env.globalOptions` says which global options are in effect for the command that is running:
 
 ```ts [debug.ts]
@@ -334,7 +336,7 @@ export default plugin({
     const inEffect = ctx.env.globalOptions?.has(OPTION_NAME) ?? true
     if (!inEffect) {
       console.warn(
-        `The command "${ctx.name ?? ''}" declares an argument called "${OPTION_NAME}", which replaces the global option of this plugin.`
+        `The global option "${OPTION_NAME}" of this plugin is not in effect for the command "${ctx.name ?? ''}", because an argument of the command or another global option has the same name.`
       )
     }
 
@@ -353,7 +355,7 @@ export default plugin({
 Three things are worth keeping to:
 
 - **Fall back to "in effect" when the map is absent.** A `CommandContext` built directly with `createCommandContext()` carries no `globalOptions`, and a plugin's own tests usually do that.
-- **Say something when the name was taken.** It is the author of the CLI who can fix it, and nothing else tells them. Use `console.warn`, because `ctx.log` is silenced by `usageSilent`.
+- **Say something when the name was taken.** It is the author of the CLI who can fix it, and nothing else tells them what your plugin stops doing. Use `console.warn`, because `ctx.log` is silenced by `usageSilent`.
 - **Offer a way out.** A plugin that lets the option be renamed — `dryrun({ name: 'pretend' })`, say — should name that in the warning.
 
 The schema in the map is the one in effect, which may differ from the one you registered: a global option gives up its short name to an argument of the command that claims the same letter, and it is still in effect under its long name.

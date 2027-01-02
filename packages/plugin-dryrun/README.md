@@ -134,7 +134,7 @@ await writeOutputFile('dist/result.json', JSON.stringify({ ok: true }, null, 2))
 - Default: `'dryRun'`
 - Description: The command value key for the dry-run option. The option is named after it: `dryRun` maps to `--dryRun`, or to `--dry-run` in a command with `toKebab: true`. For `--dry-run` in every command, use `name: 'dry-run'`.
 
-  The name belongs to this plugin. A command that declares an argument of its own under the same name takes the option away for that command: dry-run mode stays off there, whatever value the argument carries, and the plugin reports the collision on stderr. Give the option another name to avoid it:
+  The name belongs to this plugin. A command that declares an argument of its own under the same name takes the option away for that command: dry-run mode stays off there, whatever value the argument carries, and the plugin reports the collision on stderr. So does a global option of another plugin that takes a value, when it is written the same and registered first. Give the option another name to avoid it:
 
   ```js
   dryrun({ name: 'pretend' })
