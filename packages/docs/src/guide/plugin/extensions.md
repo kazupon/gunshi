@@ -315,7 +315,7 @@ export default plugin({
 
 A global option is merged into the arguments of every command, and a command may declare an argument of its own under the same name. The command's argument then **replaces** the global option, and `ctx.values[name]` holds the command's value — not your plugin's flag. Reading it anyway makes the plugin act on a value that was never meant for it.
 
-A global option of another plugin can take the name too: of two that are written the same on the command line, the one registered later is left out when only one of them takes a value. See [How Global Options Work](../advanced/global-options.md#how-global-options-work).
+A global option of another plugin can take the name too: of two that are written the same on the command line and that the command does not replace, the one registered later is left out when only one of them takes a value. See [How Global Options Work](../advanced/global-options.md#how-global-options-work).
 
 `ctx.env.globalOptions` says which global options are in effect for the command that is running:
 
