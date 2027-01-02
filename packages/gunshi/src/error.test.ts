@@ -113,6 +113,19 @@ describe('isCommandNotFoundError', () => {
       )
     ).toBe(false)
   })
+
+  test('does not read the properties of an error without the brand', () => {
+    const error = new Error('boom')
+    for (const key of ['code', 'values', 'commandName', 'candidates', 'commandPath']) {
+      Object.defineProperty(error, key, {
+        get() {
+          throw new Error(`the getter of ${key}`)
+        }
+      })
+    }
+
+    expect(isCommandNotFoundError(error)).toBe(false)
+  })
 })
 
 describe('CommandNotFoundError brand', () => {
@@ -363,6 +376,19 @@ describe('isArgsValidationError', () => {
     ).toBe(false)
   })
 
+  test('does not read the properties of an error without the brand', () => {
+    const error = new Error('boom')
+    for (const key of ['code', 'values']) {
+      Object.defineProperty(error, key, {
+        get() {
+          throw new Error(`the getter of ${key}`)
+        }
+      })
+    }
+
+    expect(isArgsValidationError(error)).toBe(false)
+  })
+
   test('recognizes a branded subclass that overrides name with the argument name (#687)', () => {
     // `ArgResolveError` overrides `name` with the argument name, so a `name` check cannot match it
     class ForeignArgResolveError extends Error {
@@ -492,6 +518,19 @@ describe('CommandResolutionError', () => {
         candidatePaths: []
       })
     ).toBe(false)
+  })
+
+  test('does not read the properties of an error without the brand', () => {
+    const error = new Error('boom')
+    for (const key of ['code', 'values', 'commandPath', 'candidatePaths']) {
+      Object.defineProperty(error, key, {
+        get() {
+          throw new Error(`the getter of ${key}`)
+        }
+      })
+    }
+
+    expect(isCommandResolutionError(error)).toBe(false)
   })
 })
 
